@@ -2,9 +2,9 @@
 	<img src="logo.png" width="376" height="128" alt="Winlator Logo" />
 </p>
 
-# Winlator-CN
+# Winlator Pulse
 
-Winlator-CN为Winlator的改版，可通过 Wine 和 Box86/Box64 运行 Windows（x86_64）应用程序。
+Winlator Pulse 为 Winlator 的改版，可通过 Wine 和 Box86/Box64 运行 Windows（x86_64）应用程序。
 本仓库用于存放 Winlator 应用源码的最新更新内容。
 如需了解更多信息及下载发行版，请访问：http://52emu.cn/wp/376.html
 
