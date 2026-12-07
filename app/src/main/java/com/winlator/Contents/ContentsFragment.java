@@ -509,18 +509,71 @@ public class ContentsFragment extends Fragment {
         }
     }
 
-    // meta 里的 created 是统一格式的 ISO 时间串，直接按字典序比就是按时间比。
-    // 没有 meta 时返回 null，更新提示整个不生效，不影响基本列表。
+    // 文件名里的版本号比 created 可靠：远端稳定分类的资产在上传重建后 created_at 全挤在
+    // 同一天，按它判最新会指错（turnip 的 24.2.0 时间戳比 26.2.1 还晚）。
+    // 这里从文件名抠第一段连续点分数字按段比较；抠不到的算"无版本"，有版本的永远更新。
+    // 按段比还避开了字符串比较的坑："26.1.0.15" 按字符串会排在 "26.1.0.4" 前面。
+    private static int[] parseVersionParts(String filename) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(\\d+(?:\\.\\d+)+)").matcher(filename);
+        if (!m.find()) return null;
+        String[] segs = m.group(1).split("\\.");
+        int[] parts = new int[segs.length];
+        for (int i = 0; i < segs.length; i++) {
+            try {
+                parts[i] = Integer.parseInt(segs[i]);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return parts;
+    }
+
+    private static int compareVersionParts(int[] a, int[] b) {
+        int n = Math.max(a.length, b.length);
+        for (int i = 0; i < n; i++) {
+            int x = i < a.length ? a[i] : 0;
+            int y = i < b.length ? b[i] : 0;
+            if (x != y) return x < y ? -1 : 1;
+        }
+        return 0;
+    }
+
+    // 最新的组件文件：优先按文件名版本号判，版本相同再用 meta 的 created 兜底。
+    // 没有 meta 的条目不参与，保持"取不到元数据就不提示更新"的原语义。
     private String latestComponentFile() {
         String latest = null;
+        int[] latestVer = null;
         String latestCreated = "";
         for (String f : availableComponents) {
             org.json.JSONObject m = currentMeta.get(f);
             if (m == null) continue;
             String created = m.optString("created", "");
-            if (!created.isEmpty() && created.compareTo(latestCreated) > 0) {
-                latestCreated = created;
+            int[] ver = parseVersionParts(f);
+            if (latest == null) {
                 latest = f;
+                latestVer = ver;
+                latestCreated = created;
+                continue;
+            }
+            int cmp;
+            if (ver != null && latestVer != null) {
+                cmp = compareVersionParts(ver, latestVer);
+            } else if (ver != null) {
+                cmp = 1;
+            } else if (latestVer != null) {
+                cmp = -1;
+            } else {
+                cmp = 0;
+            }
+            if (cmp > 0) {
+                latest = f;
+                latestVer = ver;
+                latestCreated = created;
+            } else if (cmp == 0 && !created.isEmpty() && created.compareTo(latestCreated) > 0) {
+                latest = f;
+                latestVer = ver;
+                latestCreated = created;
             }
         }
         return latest;
