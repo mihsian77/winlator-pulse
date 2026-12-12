@@ -214,6 +214,10 @@ public class InputControlsManager {
             boolean pinchZoomEnabled = false;
             boolean shortDragEnabled = false;
             boolean twoFingersScroll = true;
+<<<<<<< HEAD
+=======
+            boolean hideMouseCursor = false;
+>>>>>>> upstream/main
 
             reader.beginObject();
             while (reader.hasNext()) {
@@ -254,6 +258,12 @@ public class InputControlsManager {
                 }
                 else if (name.equals("twoFingersScroll")) {
                     twoFingersScroll = reader.nextBoolean();
+<<<<<<< HEAD
+=======
+                }
+                else if (name.equals("hideMouseCursor")) {
+                    hideMouseCursor = reader.nextBoolean();
+>>>>>>> upstream/main
                 }
                 else {
                     reader.skipValue();
@@ -272,6 +282,10 @@ public class InputControlsManager {
             profile.setPinchZoomEnabled(pinchZoomEnabled);
             profile.setShortDragEnabled(shortDragEnabled);
             profile.setTwoFingersScroll(twoFingersScroll);
+<<<<<<< HEAD
+=======
+            profile.setHideMouseCursor(hideMouseCursor);
+>>>>>>> upstream/main
             return profile;
         }
         catch (IOException e) {

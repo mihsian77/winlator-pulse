@@ -18,6 +18,7 @@ typedef struct GLClientState {
     GLVertexArrayObject* vao;
     SparseArray vertexArrays;
     SparseArray* buffers;
+    bool needsPrepareVertexAttribsForDraw;
 
 #ifdef GL_SERVER
     ShaderProgram* program;

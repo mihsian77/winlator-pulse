@@ -310,6 +310,10 @@
     <string name="copying_files">正在复制文件...</string>
     <string name="removing_files">正在删除文件.</string>
     <string name="disable_mouse_input">禁用鼠标输入</string>
+<<<<<<< HEAD
+=======
+    <string name="hide_mouse_cursor">隐藏鼠标光标</string>
+>>>>>>> upstream/main
     <string name="move_cursor_to_touchpoint">鼠标跟手</string>
     <string name="pinch_zoom">双指缩放</string>
     <string name="dpi_font_size">DPI (字体大小)</string>
@@ -586,4 +590,9 @@
     <string name="external_launch_dir_not_found">目录不存在：%s</string>
     <string name="external_launch_no_free_drive">没有可用的盘符</string>
     <string name="external_launch_mount_conflict">一次启动最多挂载一个额外目录，或请求的盘符冲突</string>
+<<<<<<< HEAD
+=======
+    <string name="async_pipeline_creation">异步管线创建</string>
+    <string name="file_location">文件位置</string>
+>>>>>>> upstream/main
 </resources>

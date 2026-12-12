@@ -12,6 +12,7 @@
 #include "gl_buffer.h"
 #include "gl_client_state.h"
 #include "gl_query.h"
+#include "gl_color_swap.h"
 
 #define MODEL_VIEW_MATRIX_INDEX 0
 #define PROJECTION_MATRIX_INDEX 1
@@ -37,6 +38,7 @@ typedef struct GLMaterial {
     float diffuse[4];
     float specular[4];
     float emission[3];
+    float alpha; // alpha of the diffuse color, becomes the alpha of the lit color
 } GLMaterial;
 
 typedef struct Mesh {
@@ -77,9 +79,17 @@ typedef struct TexEnv {
 
 typedef struct PixelReadCache {
     GLuint framebuffer;
+    GLenum format;
+    GLenum type;
     int dataSize;
     void* data;
     GLuint frameIndex;
+<<<<<<< HEAD
+=======
+    /* 显式失效标记：任何改变帧缓冲内容的操作（draw/clear/blit/drawPixels）都会清它。
+       只靠 frameIndex（swap 时递增）不够——PvZ 的 D3D 自检在同一次 swap 之间连续
+       "渲染→回读→渲染→回读"，第二次渲染不递增 frameCount，回读会命中第一次的像素。 */
+>>>>>>> upstream/main
     bool valid;
 } PixelReadCache;
 
@@ -118,6 +128,12 @@ typedef struct GLState {
         bool sprite;
         bool smooth;
     } point;
+
+    struct {
+        float ambient[4];
+        bool twoSide;
+        bool localViewer;
+    } lightModel;
 
     float color[4];
     float normal[3];
@@ -160,13 +176,20 @@ typedef struct GLRenderer {
     uint32_t frameCount;
 
     PixelReadCache* pixelReadCache;
+    ShaderMaterial* activeMaterial;
+
+    GLColorSwap* colorSwap;
 } GLRenderer;
 
 extern void GLRenderer_initOnEGLContext(GLRenderer* renderer);
+<<<<<<< HEAD
 /* 查询真实驱动是否支持 GL_EXT_texture_compression_s3tc。结果进程内缓存，首次调用必须在
    EGL 上下文已 current 时进行（glGetString 依赖当前上下文）。 */
 extern bool GLRenderer_isS3TCPassthroughSupported();
 extern bool GLRenderer_useARBProgram(GLRenderer* renderer, bool fullUpdate);
+=======
+extern void GLRenderer_useARBProgram(GLRenderer* renderer);
+>>>>>>> upstream/main
 extern void GLRenderer_drawImmediate(GLRenderer* renderer);
 extern void GLRenderer_beginImmediate(GLRenderer* renderer, GLenum mode);
 extern void GLRenderer_endImmediate(GLRenderer* renderer);
@@ -183,6 +206,7 @@ extern void GLRenderer_setCapabilityState(GLRenderer* renderer, GLenum cap, bool
 extern void GLRenderer_getEffectiveVertexColor(const GLRenderer* renderer, float out[4]);
 extern void GLRenderer_setMaterialParams(GLRenderer* renderer, GLenum face, GLenum pname, void* params);
 extern void GLRenderer_setLightParams(GLRenderer* renderer, GLenum id, GLenum pname, void* params);
+extern void GLRenderer_setLightModelParams(GLRenderer* renderer, GLenum pname, GLfloat* params);
 extern void GLRenderer_setTexEnvParams(GLRenderer* renderer, GLenum target, GLenum pname, float* params);
 extern void GLRenderer_setFogParams(GLRenderer* renderer, GLenum pname, GLfloat* params);
 extern void GLRenderer_setPointParams(GLRenderer* renderer, GLenum pname, void* params);
@@ -202,8 +226,13 @@ extern void GLRenderer_enableVertexAttribute(GLRenderer* renderer, int location)
 extern void GLRenderer_disableVertexAttribute(GLRenderer* renderer, int location);
 extern void GLRenderer_disableUnusedVertexAttributes(GLRenderer* renderer);
 extern void GLRenderer_resetFrameCount(GLRenderer* renderer);
+<<<<<<< HEAD
 extern void GLRenderer_invalidatePixelReadCache(GLRenderer* renderer);
 extern void GLRenderer_readPixels(GLRenderer* renderer, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void* pixels, bool allowCache);
+=======
+extern void GLRenderer_readPixels(GLRenderer* renderer, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void* pixels);
+extern void GLRenderer_invalidatePixelReadCache(GLRenderer* renderer);
+>>>>>>> upstream/main
 
 extern thread_local GLRenderer* currentRenderer;
 

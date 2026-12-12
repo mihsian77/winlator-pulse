@@ -5,6 +5,10 @@ static GLuint maxTextureId = 1;
 static GLTexture nullTexture = {0};
 
 static GLTexture* createNamedTexture(GLuint id) {
+<<<<<<< HEAD
+=======
+    if (id >= maxTextureId) maxTextureId = id + 1;
+>>>>>>> upstream/main
     GLTexture* texture = calloc(1, sizeof(GLTexture));
     texture->type = GL_TEXTURE_2D;
     glGenTextures(1, &texture->id);
@@ -14,7 +18,11 @@ static GLTexture* createNamedTexture(GLuint id) {
 
 GLuint GLTexture_create() {
     GLX_CONTEXT_LOCK();
+<<<<<<< HEAD
     GLuint id = maxTextureId++;
+=======
+    GLuint id = maxTextureId;
+>>>>>>> upstream/main
     createNamedTexture(id);
     GLX_CONTEXT_UNLOCK();
     return id;
@@ -54,6 +62,7 @@ GLTexture* GLTexture_get(GLuint id) {
     GLTexture* texture = SparseArray_get(currentRenderer->clientState.textures, id);
     GLX_CONTEXT_UNLOCK();
     return texture ? texture : &nullTexture;
+<<<<<<< HEAD
 }
 
 void GLTexture_setCompressedLevel(GLTexture* texture, int level, const void* data, int size) {
@@ -86,6 +95,8 @@ void GLTexture_clearCompressedLevels(GLTexture* texture) {
     }
     texture->compressedNative = false;
     texture->compressedModeDecided = false;
+=======
+>>>>>>> upstream/main
 }
 
 void GLTexture_delete(GLuint id) {
@@ -99,7 +110,10 @@ void GLTexture_delete(GLuint id) {
             }
         }
 
+<<<<<<< HEAD
         GLTexture_clearCompressedLevels(texture);
+=======
+>>>>>>> upstream/main
         glDeleteTextures(1, &texture->id);
         SparseArray_remove(clientState->textures, id);
         free(texture);

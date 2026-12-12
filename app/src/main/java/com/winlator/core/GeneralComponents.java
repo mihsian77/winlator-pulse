@@ -23,9 +23,11 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 
 public abstract class GeneralComponents {
     public enum InstallMode {DOWNLOAD, FILE, BOTH}
+<<<<<<< HEAD
     // 加速节点列表（按 MirrorHub 延迟排序）
     private static final String[] INDEX_URL_TEMPLATES = {
         "https://cdn.jsdelivr.net/gh/mihsian77/winlator-components@main/%s/index.txt",
@@ -40,6 +42,9 @@ public abstract class GeneralComponents {
         "https://ghproxy.net/https://github.com/mihsian77/winlator-components/releases/download/%s/%s",
         "https://github.com/mihsian77/winlator-components/releases/download/%s/%s"
     };
+=======
+    private static final String INSTALLABLE_COMPONENTS_URL = "http://cdn4.52emu.cn/wlt/v10/installable_components/%s";
+>>>>>>> upstream/main
 
     public enum Type {
         BOX64, TURNIP, DXVK, VKD3D, WINED3D, SOUNDFONT, ADRENOTOOLS_DRIVER, D7VK, D8VK, VIRGL;
@@ -142,7 +147,14 @@ public abstract class GeneralComponents {
             if (this == Type.SOUNDFONT || this == ADRENOTOOLS_DRIVER) {
                 installMode = InstallMode.FILE;
             }
+<<<<<<< HEAD
             else if (this == Type.WINED3D || this == Type.DXVK || this == Type.VKD3D || this == Type.D7VK || this == Type.D8VK) {
+=======
+            else if (this == Type.WINED3D ||
+                     this == Type.DXVK ||
+                     this == Type.VKD3D ||
+                     this == Type.BOX64) {
+>>>>>>> upstream/main
                 installMode = InstallMode.BOTH;
             }
             else installMode = InstallMode.DOWNLOAD;
@@ -309,21 +321,24 @@ public abstract class GeneralComponents {
 
         for (int i = 0; i < filesJSONArray.length(); i++) {
             JSONObject fileJSONObject = filesJSONArray.getJSONObject(i);
-            String target = fileJSONObject.getString("target");
-            File file = null;
+            final String source = fileJSONObject.getString("source");
+            final String target = fileJSONObject.getString("target");
 
+            String parentName = null;
             if (target.contains("system32")) {
-                file = new File(tempDir, "system32/"+FileUtils.getName(target));
+                parentName = tempDir+"/system32/";
             }
             else if (target.contains("syswow64")) {
-                file = new File(tempDir, "syswow64/"+FileUtils.getName(target));
+                parentName = tempDir+"/syswow64/";
+            }
+            else if (target.startsWith("/")) {
+                parentName = tempDir+FileUtils.getDirname(target);
             }
 
-            if (file != null) {
-                File parent = file.getParentFile();
+            if (parentName != null) {
+                final File parent = new File(parentName);
                 parent.mkdirs();
-                final String source = fileJSONObject.getString("source");
-                TarCompressorUtils.extract(compressedType, originFile, tempDir, (destination, size) -> destination.getPath().endsWith(source) ? destination : null);
+                TarCompressorUtils.extract(compressedType, originFile, tempDir, (destination, size) -> destination.getPath().endsWith(source) ? new File(parent, FileUtils.getName(source)) : null);
             }
         }
 
@@ -345,6 +360,10 @@ public abstract class GeneralComponents {
             } else return;
 
             try {
+<<<<<<< HEAD
+=======
+                boolean deleteSource = false;
+>>>>>>> upstream/main
                 switch (type) {
                     case SOUNDFONT: {
                         String filename = FileUtils.getName(path);
@@ -365,6 +384,14 @@ public abstract class GeneralComponents {
                         }
                         break;
                     }
+                    case BOX64:
+                        AtomicReference<String> filenameRef = new AtomicReference<>("");
+                        byte[] zippedContent = ZipUtils.readFirst(source, filenameRef);
+                        if (zippedContent != null) {
+                            deleteSource = true;
+                            source = new File(activity.getCacheDir(), filenameRef.get());
+                            FileUtils.write(source, zippedContent);
+                        }
                     default: {
                         TarCompressorUtils.Type compressedType = TarCompressorUtils.Type.ZSTD;
                         byte[] manifestData = TarCompressorUtils.read(compressedType, source, "*.json");
@@ -380,6 +407,7 @@ public abstract class GeneralComponents {
                                 loadSpinner(type, spinner, identifier, defaultItem);
                             }
                         }
+                        if (deleteSource) FileUtils.delete(source);
                         break;
                     }
                 }

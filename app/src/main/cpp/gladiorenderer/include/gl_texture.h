@@ -11,6 +11,7 @@ typedef struct GLTexture {
     short height;
     bool generateMipmap;
     bool normalizeCoords;
+<<<<<<< HEAD
     /* S3TC 透传：compressedNative 为真表示 GPU 侧存的就是压缩数据。压缩纹理在 GLES 里
        不是 color-renderable，无法 attach 到 FBO 做 readPixels，故按 level 保留一份压缩
        数据的 CPU 副本供 glGetTexImage / glGetCompressedTexImage 回读。副本只有 RGBA 的
@@ -21,6 +22,8 @@ typedef struct GLTexture {
     bool compressedModeDecided;
     void* compressedLevel[MAX_TEXTURE_LEVELS];
     int compressedLevelSize[MAX_TEXTURE_LEVELS];
+=======
+>>>>>>> upstream/main
 } GLTexture;
 
 extern GLuint GLTexture_create();

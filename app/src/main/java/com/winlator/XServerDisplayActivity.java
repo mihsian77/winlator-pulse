@@ -56,6 +56,7 @@ import com.winlator.core.KeyValueSet;
 import com.winlator.core.LocaleHelper;
 import com.winlator.core.PreloaderDialog;
 import com.winlator.core.ProcessHelper;
+import com.winlator.core.ScreenSize;
 import com.winlator.core.StringUtils;
 import com.winlator.core.TarCompressorUtils;
 import com.winlator.core.Win32AppWorkarounds;
@@ -279,7 +280,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             @Override
             public void onMapWindow(Window window) {
                 if (!flags[0] && window.isRenderable() && !window.getClassName().isEmpty()) {
-                    xServerView.getRenderer().setCursorVisible(true);
+                    updateCursorVisibility();
                     preloaderDialog.closeOnUiThread();
                     flags[0] = true;
                 }
@@ -363,7 +364,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             if (winHandler != null && clipboardManager != null && clipboardManager.hasPrimaryClip()) {
                 ClipData primaryClip = clipboardManager.getPrimaryClip();
                 if (primaryClip != null && primaryClip.getItemCount() > 0) {
-                    winHandler.setClipboardData(primaryClip.getItemAt(0).getText().toString());
+                    // 图片、URI 等非文本剪贴板项 getText() 返回 null，直接 toString 会空指针
+                    CharSequence text = primaryClip.getItemAt(0).getText();
+                    if (text != null) winHandler.setClipboardData(text.toString());
                 }
             }
         }
@@ -829,15 +832,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         //可能为了防误触吧，影响以后触摸模式扩展
         //touchpadView.setPointerButtonRightEnabled(false);
 
-        GLRenderer renderer = xServerView.getRenderer();
-        if (profile.isDisableMouseInput()) {
-            renderer.setCursorVisible(false);
-            touchpadView.setEnabled(false);
-        }
-        else {
-            renderer.setCursorVisible(true);
-            touchpadView.setEnabled(true);
-        }
+        touchpadView.setEnabled(!profile.isDisableMouseInput());
+        updateCursorVisibility();
 
         inputControlsView.invalidate();
     }
@@ -851,12 +847,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         touchpadView.setPointerButtonLeftEnabled(true);
         touchpadView.setPointerButtonRightEnabled(true);
 
-        if (!touchpadView.isEnabled()) {
-            touchpadView.setEnabled(true);
-            xServerView.getRenderer().setCursorVisible(true);
-        }
+        touchpadView.setEnabled(true);
+        updateCursorVisibility();
 
         inputControlsView.invalidate();
+    }
+
+    private void updateCursorVisibility() {
+        ControlsProfile profile = inputControlsView.getProfile();
+        xServerView.getRenderer().setCursorVisible(profile == null || profile.isCursorVisible());
     }
 
     private void extractGraphicsDriverFiles() {
@@ -949,6 +948,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         String cacheId = "";
         if (dxwrapper.equals(DXWrappers.DXVK)) {
             DXVKConfigDialog.setEnvVars(this, dxwrapperConfig[0], envVars);
+            WineD3DConfigDialog.setEnvVars(new KeyValueSet(), envVars);
             cacheId += dxwrapper+"-"+dxwrapperConfig[0].get("version", DefaultVersion.DXVK(graphicsDriver[0]));
         }
         else if (dxwrapper.equals(DXWrappers.WINED3D)) {
@@ -1196,7 +1196,11 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     private ScreenInfo resolveScreenInfo(String value) {
+<<<<<<< HEAD
         if (!value.equals("native")) return new ScreenInfo(value);
+=======
+        if (!ScreenSize.normalize(this, value).equals(ScreenSize.NATIVE)) return new ScreenInfo(value);
+>>>>>>> upstream/main
 
         int width = AppUtils.getScreenWidth();
         int height = AppUtils.getScreenHeight();

@@ -17,6 +17,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Enumeration;
 import java.util.concurrent.atomic.AtomicLong;
+<<<<<<< HEAD
+=======
+import java.util.concurrent.atomic.AtomicReference;
+>>>>>>> upstream/main
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -258,4 +262,34 @@ public abstract class ZipUtils {
             return null;
         }
     }
+<<<<<<< HEAD
+=======
+
+    public static byte[] readFirst(File source, AtomicReference<String> outfilename) {
+        try {
+            ByteArrayOutputStream dataOutputStream = new ByteArrayOutputStream();
+
+            ZipFile zipFile = new ZipFile(source);
+            Enumeration<ZipArchiveEntry> entries = zipFile.getEntries();
+            while (entries.hasMoreElements()) {
+                ZipArchiveEntry entry = entries.nextElement();
+                if (!entry.isDirectory() && !entry.isUnixSymlink()) {
+                    if (outfilename != null) outfilename.set(entry.getName());
+                    try (InputStream inStream = zipFile.getInputStream(entry);
+                         BufferedOutputStream outStream = new BufferedOutputStream(dataOutputStream, StreamUtils.BUFFER_SIZE)) {
+                        if (!StreamUtils.copy(inStream, outStream)) return null;
+                    }
+
+                    return dataOutputStream.toByteArray();
+                }
+            }
+
+            zipFile.close();
+            return null;
+        }
+        catch (Exception e) {
+            return null;
+        }
+    }
+>>>>>>> upstream/main
 }

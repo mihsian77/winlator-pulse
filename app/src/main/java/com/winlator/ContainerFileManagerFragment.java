@@ -221,7 +221,15 @@ public class ContainerFileManagerFragment extends BaseFileManagerFragment<FileIn
 
         public void loadAsync(FileInfo file) {
             executor.execute(() -> {
-                final Object icon = fragment.getIconForFile(file);
+                // 畸形图标文件(如被截断的 ico)可能在解析时抛运行时异常，
+                // 线程池不捕获会直接终止进程，这里降级为默认图标
+                final Object icon;
+                try {
+                    icon = fragment.getIconForFile(file);
+                }
+                catch (RuntimeException e) {
+                    return;
+                }
                 final ImageView imageView = imageViewWeakRef.get();
                 if (imageView != null && !canceled) {
                     imageView.post(() -> {
@@ -331,6 +339,10 @@ public class ContainerFileManagerFragment extends BaseFileManagerFragment<FileIn
             Menu menu = listItemMenu.getMenu();
             menu.findItem(R.id.menu_item_settings).setVisible(false);
             menu.findItem(R.id.menu_item_send_to_desktop).setVisible(false);
+<<<<<<< HEAD
+=======
+            menu.findItem(R.id.menu_item_file_location).setVisible(false);
+>>>>>>> upstream/main
 
             if (folderStack.isEmpty()) {
                 menu.findItem(R.id.menu_item_cut).setVisible(false);

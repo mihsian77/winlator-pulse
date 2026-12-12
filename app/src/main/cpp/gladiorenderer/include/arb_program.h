@@ -22,16 +22,23 @@ typedef struct ARBProgram {
     GLuint id;
     GLenum type;
     GLuint shaderId;
+<<<<<<< HEAD
     GLuint threadId;
+=======
+    int contextId;
+>>>>>>> upstream/main
     char* shaderCode;
     char* asmSource;
     char samplerTypes[MAX_TEXTURES];
     ArrayList variables;
+<<<<<<< HEAD
     ShaderMaterial* material;
+=======
+>>>>>>> upstream/main
     uint8_t numTextures;
 } ARBProgram;
 
-extern ARBProgram* ARBProgram_create();
+extern GLuint ARBProgram_create();
 extern ARBProgram* ARBProgram_get(GLuint programId);
 extern ARBProgram* ARBProgram_getBound(GLenum target);
 extern void ARBProgram_bind(GLenum target, GLuint programId);
@@ -70,5 +77,10 @@ extern bool ARBProgram_isActive(GLenum target);
 #define ARB_UNIFORM_TYPE_CONST 1
 #define ARB_UNIFORM_TYPE_PROGRAM_LOCAL 2
 #define ARB_UNIFORM_TYPE_PROGRAM_ENV 3
+<<<<<<< HEAD
+=======
+
+#define ARB_OPTION_POSITION_INVARIANT (1u<<0)
+>>>>>>> upstream/main
 
 #endif

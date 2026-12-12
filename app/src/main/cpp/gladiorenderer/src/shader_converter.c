@@ -39,6 +39,7 @@
 #define FLAG_HAS_OPERATORS (1<<17)
 #define FLAG_BUILTIN_FOG (1<<18)
 #define FLAG_SHADER_EXTENSIONS (1<<19)
+#define FLAG_LEGACY_FTRANSFORM (1<<20)
 
 #define IS_GL_FLOAT_TYPE(type) (type == GL_FLOAT || type == GL_FLOAT_VEC2 || type == GL_FLOAT_VEC3 || type == GL_FLOAT_VEC4)
 #define IS_GL_INT_TYPE(type) (type == GL_INT || type == GL_INT_VEC2 || type == GL_INT_VEC3 || type == GL_INT_VEC4)
@@ -93,6 +94,7 @@ static struct ReservedWord reservedWords[] = {
     {"varying", "out", GL_VERTEX_SHADER},
     {"varying", "in", GL_FRAGMENT_SHADER},
     {"sampler1D", "sampler2D", GL_FRAGMENT_SHADER},
+    {"texture1D", "texture", GL_FRAGMENT_SHADER},
     {"texture2D", "texture", GL_FRAGMENT_SHADER},
     {"texture2DLod", "textureLod", GL_FRAGMENT_SHADER},
     {"texture2DProj", "textureProj", GL_FRAGMENT_SHADER},
@@ -843,7 +845,8 @@ static void checkBuiltinTextureFunctionParams(ShaderCode* shaderCode, char* line
         uint8_t componentCount = 0;
         char* dot = strchr(name, '.');
         if (dot) {
-            componentCount = strlen(dot + 1);
+            while (dot && isdigit(dot[1])) dot = strchr(dot + 1, '.');
+            componentCount = dot ? strlen(dot + 1) : 0;
         }
         else {
             ShaderVariable* variable = ArrayMap_get(&shaderCode->variables, name);
@@ -1043,6 +1046,7 @@ static char* implicitConvertFunctionParams(ShaderCode* shaderCode, char* line) {
                 bool isBuiltinTextureFunction = !isBuiltinMathFunction && (strcmp(name, "texture") == 0 ||
                                                                            strcmp(name, "textureLod") == 0 ||
                                                                            strcmp(name, "textureProj") == 0);
+                bool isBuiltinFTransformFunction = strcmp(name, "ftransform") == 0;
                 line[i] = oldChar;
 
                 if (isBuiltinMathFunction) {
@@ -1061,6 +1065,14 @@ static char* implicitConvertFunctionParams(ShaderCode* shaderCode, char* line) {
                         checkBuiltinTextureFunctionParams(shaderCode, line, &i, 2, &ranges, &subwords);
                         IntArray_clear(&ranges);
                     }
+<<<<<<< HEAD
+=======
+                }
+                else if (isBuiltinFTransformFunction) {
+                    BITMASK_SET(shaderCode->flags, FLAG_LEGACY_FTRANSFORM);
+                    BITMASK_SET(shaderCode->flags, FLAG_BUILTIN_VERTEX);
+                    BITMASK_SET(shaderCode->flags, FLAG_BUILTIN_MODEL_VIEW_PROJECTION_MATRIX);
+>>>>>>> upstream/main
                 }
                 else checkDeclaredFunctionIntParams(shaderCode, name, line, &i, &subwords);
             }
@@ -1084,6 +1096,30 @@ static char* implicitConvertFunctionParams(ShaderCode* shaderCode, char* line) {
     return line;
 }
 
+static void convertTexture1DCoords(char* line, int* index, ArrayList* subwords) {
+    int offset = *index;
+    IntArray ranges = {0};
+    extractShaderFunctionParams(line + offset, NULL, &ranges);
+    int start = ranges.values[1*2+0] + offset;
+    int end = ranges.values[1*2+1] + offset;
+    IntArray_clear(&ranges);
+    char* name = line + start;
+
+    char oldChar = line[end];
+    line[end] = '\0';
+
+    char text[256];
+    sprintf(text, "vec2(%s, 0.5)", name);
+    line[end] = oldChar;
+
+    Subword* subword = calloc(1, sizeof(Subword));
+    subword->word = strdup(text);
+    subword->start = start;
+    subword->end = end;
+    ArrayList_add(subwords, subword);
+    *index = end;
+}
+
 static char* replaceReservedWords(ShaderObject* shader, char* line) {
     ArrayList subwords = {0};
     int i = 0;
@@ -1102,6 +1138,7 @@ static char* replaceReservedWords(ShaderObject* shader, char* line) {
             char* name = line + nameStart;
             int len = i - nameStart;
             char* replace = NULL;
+            bool isTexture1D = false;
 
             if (len > 3 && name[0] == 'g' && name[1] == 'l' && name[2] == '_') {
                 for (j = 0; j < ARRAY_SIZE(reservedBuiltinWords); j++) {
@@ -1123,6 +1160,7 @@ static char* replaceReservedWords(ShaderObject* shader, char* line) {
                     if ((reservedWords[j].shaderType == GL_NONE || reservedWords[j].shaderType == shader->type) && strcmp(reservedWords[j].name, name) == 0) {
                         if (strcmp(name, "texture") == 0 && !ArrayMap_get(&shader->code.variables, name)) break;
                         replace = strdup(reservedWords[j].replace);
+                        isTexture1D = strcmp(name, "texture1D") == 0;
                         break;
                     }
                 }
@@ -1135,6 +1173,7 @@ static char* replaceReservedWords(ShaderObject* shader, char* line) {
                 subword->start = nameStart;
                 subword->end = i;
                 ArrayList_add(&subwords, subword);
+                if (isTexture1D) convertTexture1DCoords(line, &i, &subwords);
             }
 
             nameStart = -1;
@@ -1470,6 +1509,12 @@ static void injectBuiltinVariables(ShaderProgram* program, ShaderObject* shader)
             insertCodeLine(shader, mainFunctions[i]->lineEnd, strdup("#endif"));
         }
         free(alphaTestShader);
+    }
+
+    if (shader->code.flags & FLAG_LEGACY_FTRANSFORM) {
+        char* ftransformShader = strdup(SHADER_CHUNK_FTRANSFORM);
+        FOREACH_LINE(ftransformShader, strlen(ftransformShader)+1, insertCodeLine(shader, head++, strdup(line)););
+        free(ftransformShader);
     }
 }
 
@@ -1903,6 +1948,12 @@ void ShaderConverter_getProgramiv(GLuint target, GLenum pname, GLint* params) {
         case GL_PROGRAM_UNDER_NATIVE_LIMITS_ARB:
             *params = 1;
             break;
+<<<<<<< HEAD
+=======
+        case GL_OBJECT_SUBTYPE_ARB:
+            *params = GL_PROGRAM_OBJECT_ARB;
+            break;
+>>>>>>> upstream/main
         default:
             println("gladio:getProgramiv: unimplemented pname %x", pname);
             break;
@@ -1914,6 +1965,7 @@ void ShaderConverter_updateBoundProgram() {
     if (clientState->program) {
         ShaderProgram* program = clientState->program;
 
+<<<<<<< HEAD
         if (program->hasBuiltinColor && program->location.attributes[COLOR_ARRAY_INDEX] != -1) {
             GLVertexAttrib* colorAttrib = &clientState->vao->attribs[COLOR_ARRAY_INDEX];
             if (!colorAttrib->state && !colorAttrib->boundArrayBuffer) {
@@ -1971,6 +2023,59 @@ void ShaderConverter_updateBoundProgram() {
         }
     }
     else GLRenderer_useARBProgram(currentRenderer, true);
+=======
+        if (program->hasBuiltinColor && program->location.attributes[COLOR_ARRAY_INDEX] != -1 &&
+                                        !clientState->vao->attribs[COLOR_ARRAY_INDEX].enabled) {
+            GLRenderer_disableVertexAttribute(currentRenderer, program->location.attributes[COLOR_ARRAY_INDEX]);
+            glVertexAttrib4fv(program->location.attributes[COLOR_ARRAY_INDEX], currentRenderer->state.color);
+        }
+
+        if (program->hasBuiltinUniforms) {
+            if (program->location.alphaTest != -1) {
+                glUniform2f(program->location.alphaTest, currentRenderer->state.alphaTest.enabled ? currentRenderer->state.alphaTest.func : GL_ALWAYS, currentRenderer->state.alphaTest.ref);
+            }
+
+            if (program->location.modelViewMatrix != -1) {
+                glUniformMatrix4fv(program->location.modelViewMatrix, 1, GL_FALSE, GLRenderer_getMatrixFromStack(currentRenderer, MODEL_VIEW_MATRIX_INDEX));
+            }
+
+            if (program->location.projectionMatrix != -1) {
+                glUniformMatrix4fv(program->location.projectionMatrix, 1, GL_FALSE, GLRenderer_getMatrixFromStack(currentRenderer, PROJECTION_MATRIX_INDEX));
+            }
+
+            if (program->location.modelViewProjectionMatrix != -1) {
+                // MVP = P × MV（列向量约定：clip = P·(MV·v)，GL 规范里
+                // gl_ModelViewProjectionMatrix 就是投影 × 模型视图）。全库约定是列主序、
+                // 变换右乘（glOrtho/glTranslate 等新变换乘在右边），mat4_multiply(r,a,b)
+                // 即 r = a×b——由 mat4_translate 的平移列公式（result[12] = m00·x +
+                // m04·y + m08·z + m12）可反证，这正是 M×T 的平移。
+                // 反过来写成 MV×P 会让瓦片平移（像素量级）不被投影归一，NDC 巨大、
+                // 图元全被裁剪：clear 不经光栅化照常工作，问题会伪装成"状态正常却黑屏"。
+                float matrix[16];
+                mat4_multiply(matrix, GLRenderer_getMatrixFromStack(currentRenderer, PROJECTION_MATRIX_INDEX), GLRenderer_getMatrixFromStack(currentRenderer, MODEL_VIEW_MATRIX_INDEX));
+                glUniformMatrix4fv(program->location.modelViewProjectionMatrix, 1, GL_FALSE, matrix);
+            }
+
+            for (int i = 0; i < MAX_TEXTURES; i++) {
+                if (program->location.textureMatrix[i] != -1) {
+                    float* matrix = GLRenderer_getMatrixFromStack(currentRenderer, TEXTURE_MATRIX_INDEX);
+                    glUniformMatrix4fv(program->location.textureMatrix[i], 1, GL_FALSE, matrix);
+                }
+            }
+
+            if (program->location.fog[0] != -1) {
+                glUniform4fv(program->location.fog[0], 1, currentRenderer->state.fog.color);
+                glUniform1f(program->location.fog[1], currentRenderer->state.fog.density);
+                glUniform1f(program->location.fog[2], currentRenderer->state.fog.start);
+                glUniform1f(program->location.fog[3], currentRenderer->state.fog.end);
+
+                float scale = 1.0f / (currentRenderer->state.fog.end - currentRenderer->state.fog.start);
+                glUniform1f(program->location.fog[4], scale);
+            }
+        }
+    }
+    else GLRenderer_useARBProgram(currentRenderer);
+>>>>>>> upstream/main
 }
 
 void ShaderConverter_onDestroy(GLClientState* clientState) {

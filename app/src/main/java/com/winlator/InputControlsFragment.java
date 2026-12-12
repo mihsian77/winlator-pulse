@@ -173,10 +173,26 @@ public class InputControlsFragment extends Fragment {
             }
         });
 
+<<<<<<< HEAD
+=======
+        CheckBox cbHideMouseCursor = view.findViewById(R.id.CBHideMouseCursor);
+        cbHideMouseCursor.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (currentProfile != null) {
+                currentProfile.setHideMouseCursor(isChecked);
+                currentProfile.save();
+            }
+        });
+
+>>>>>>> upstream/main
         view.findViewById(R.id.BTTouchpadSettings).setOnClickListener((v) -> showTouchpadSettingsDialog());
 
         updateLayout = () -> {
             isUserTouchpadModeChange[0] = false;
+<<<<<<< HEAD
+=======
+            cbHideMouseCursor.setEnabled(currentProfile != null);
+            cbHideMouseCursor.setChecked(currentProfile != null && currentProfile.isHideMouseCursor());
+>>>>>>> upstream/main
             if (currentProfile != null) {
                 sbCursorSpeed.setValue(currentProfile.getCursorSpeed() * 100);
                 cbDisableMouseInput.setChecked(currentProfile.isDisableMouseInput());

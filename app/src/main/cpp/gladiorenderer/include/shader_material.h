@@ -54,6 +54,7 @@ typedef struct ShaderMaterial {
         int attributes[VERTEX_ATTRIB_COUNT];
         int projectionMatrix;
         int modelViewMatrix;
+        int modelViewProjectionMatrix;
         int textureMatrix;
         int alphaTest;
         int useTexture;
@@ -64,8 +65,14 @@ typedef struct ShaderMaterial {
 
         int lights[MAX_LIGHTS][7];
         int numLights;
+        int lightModel[3];
+        int colorMaterial;
 
+<<<<<<< HEAD
         int materials[2][4];
+=======
+        int materials[2][5];
+>>>>>>> upstream/main
     } location;
 
     /* 上次真正下发给本 program 的 uniform 值。ShaderMaterial_updateUniforms 每个 immediate
@@ -82,6 +89,10 @@ typedef struct ShaderMaterial {
         bool samplersSet;
         float modelViewMatrix[16];
         float projectionMatrix[16];
+<<<<<<< HEAD
+=======
+        float modelViewProjectionMatrix[16];
+>>>>>>> upstream/main
         float textureMatrix[16];
         /* 每个纹理单元两组：整型 = mode + combineRGBA[2] + sourceRGBA[4] + operandRGBA[4]，
            浮点 = color[4] + rgbaScale[2] + lodBias。用扁平数组而非结构体，避免结构体填充
@@ -93,7 +104,15 @@ typedef struct ShaderMaterial {
         float fogParams[4];
         int numLights;
         float lights[MAX_LIGHTS][21];
+<<<<<<< HEAD
         float materials[2][13];
+=======
+        float lightModelAmbient[3];
+        int lightModelTwoSide;
+        int lightModelLocalViewer;
+        float colorMaterial[8];
+        float materials[2][14];
+>>>>>>> upstream/main
     } cache;
 } ShaderMaterial;
 
