@@ -237,7 +237,7 @@ public class FSRSharpEffect extends Effect {
                     "                vec3 result = clamp(center.rgb + vec3(deltaY), 0.0, 1.0);",
                     "                if (uEffectId != 0) result = applyPostFX(result, vUV);",
                     "                outFragColor = vec4(result, center.a);",
-                    "            }",
+                    "            }"
                 );
             }
         };
