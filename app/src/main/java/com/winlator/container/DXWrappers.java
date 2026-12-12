@@ -1,5 +1,8 @@
 package com.winlator.container;
 
+import android.content.Context;
+
+import com.winlator.core.ComponentCatalog;
 import com.winlator.core.KeyValueSet;
 
 public abstract class DXWrappers {
@@ -18,6 +21,15 @@ public abstract class DXWrappers {
             case D7VK: return "D7VK";
             default: return "None";
         }
+    }
+
+    /** 名字走清单，清单缺项时回落到硬编码。 */
+    public static String getName(Context context, String identifier) {
+        return ComponentCatalog.displayName(context, identifier, getName(identifier));
+    }
+
+    public static String getInfo(Context context, String identifier) {
+        return ComponentCatalog.info(context, identifier);
     }
 
     public static String parseIdentifier(String dxwrapper) {

@@ -28,11 +28,11 @@ public class DXWrapperPicker {
             taggedSelectionBox.setTag(configs[i].toString());
 
             if (i == 0) {
-                taggedSelectionBox.setItems(DXWrappers.getName(DXWrappers.WINED3D), DXWrappers.getName(DXWrappers.DXVK));
+                taggedSelectionBox.setItems(DXWrappers.getName(context, DXWrappers.WINED3D), DXWrappers.getName(context, DXWrappers.DXVK));
                 if (selectedDXWrapper.equals(DXWrappers.WINED3D) || selectedDXWrapper.equals(DXWrappers.DXVK)) {
-                    taggedSelectionBox.setSelectedItem(DXWrappers.getName(selectedDXWrapper));
+                    taggedSelectionBox.setSelectedItem(DXWrappers.getName(context, selectedDXWrapper));
                 }
-                else taggedSelectionBox.setSelectedItem(DXWrappers.getName(Container.DEFAULT_DXWRAPPER));
+                else taggedSelectionBox.setSelectedItem(DXWrappers.getName(context, Container.DEFAULT_DXWRAPPER));
 
                 final String[] oldDXWrapper = {selectedDXWrapper};
                 taggedSelectionBox.setOnItemSelectedListener((item) -> {
@@ -42,7 +42,7 @@ public class DXWrapperPicker {
                 });
             }
             else {
-                taggedSelectionBox.setItems(DXWrappers.getName(DXWrappers.VKD3D));
+                taggedSelectionBox.setItems(DXWrappers.getName(context, DXWrappers.VKD3D));
                 taggedSelectionBox.setSelectedItem(taggedSelectionBox.getItems()[0]);
             }
 

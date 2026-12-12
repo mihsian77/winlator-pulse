@@ -121,6 +121,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/enable_crt_shader" />
+
+            <CheckBox
+                android:id="@+id/CBEnableFSRSharpen"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/enable_fsr_sharpen" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

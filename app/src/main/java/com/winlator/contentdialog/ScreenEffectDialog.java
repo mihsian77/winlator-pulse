@@ -22,6 +22,7 @@ import com.winlator.core.UnitUtils;
 import com.winlator.renderer.GLRenderer;
 import com.winlator.renderer.effects.CRTEffect;
 import com.winlator.renderer.effects.ColorEffect;
+import com.winlator.renderer.effects.FSRSharpEffect;
 import com.winlator.renderer.effects.FXAAEffect;
 import com.winlator.widget.SeekBar;
 
@@ -37,6 +38,7 @@ public class ScreenEffectDialog extends ContentDialog {
     private final SeekBar sbGamma;
     private final CheckBox cbEnableFXAA;
     private final CheckBox cbEnableCRTShader;
+    private final CheckBox cbEnableFSRSharpen;
 
     public ScreenEffectDialog(XServerDisplayActivity activity) {
         super(activity, R.layout.screen_effect_dialog);
@@ -71,6 +73,7 @@ public class ScreenEffectDialog extends ContentDialog {
         final ColorEffect colorEffect = currentColorEffect != null ? currentColorEffect : new ColorEffect();
         final FXAAEffect fxaaEffect = renderer.effectComposer.getEffect(FXAAEffect.class);
         final CRTEffect crtEffect = renderer.effectComposer.getEffect(CRTEffect.class);
+        final FSRSharpEffect fsrSharpEffect = renderer.effectComposer.getEffect(FSRSharpEffect.class);
 
         sProfile = findViewById(R.id.SProfile);
         sbBrightness = findViewById(R.id.SBBrightness);
@@ -78,12 +81,14 @@ public class ScreenEffectDialog extends ContentDialog {
         sbGamma = findViewById(R.id.SBGamma);
         cbEnableFXAA = findViewById(R.id.CBEnableFXAA);
         cbEnableCRTShader = findViewById(R.id.CBEnableCRTShader);
+        cbEnableFSRSharpen = findViewById(R.id.CBEnableFSRSharpen);
 
         sbBrightness.setValue(colorEffect.getBrightness() * 100);
         sbContrast.setValue(colorEffect.getContrast() * 100);
         sbGamma.setValue(colorEffect.getGamma());
         cbEnableFXAA.setChecked(fxaaEffect != null);
         cbEnableCRTShader.setChecked(crtEffect != null);
+        cbEnableFSRSharpen.setChecked(fsrSharpEffect != null);
 
         sProfile.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -125,15 +130,24 @@ public class ScreenEffectDialog extends ContentDialog {
             }
             else renderer.effectComposer.removeEffect(colorEffect);
 
+            // 快照只用于打开时勾选态；增删要实时查，否则本次对话框内先开后关删不掉
+            FXAAEffect currentFxaa = renderer.effectComposer.getEffect(FXAAEffect.class);
             if (cbEnableFXAA.isChecked()) {
-                if (fxaaEffect == null) renderer.effectComposer.addEffect(new FXAAEffect());
+                if (currentFxaa == null) renderer.effectComposer.addEffect(new FXAAEffect());
             }
-            else if (fxaaEffect != null) renderer.effectComposer.removeEffect(fxaaEffect);
+            else if (currentFxaa != null) renderer.effectComposer.removeEffect(currentFxaa);
 
+            CRTEffect currentCrt = renderer.effectComposer.getEffect(CRTEffect.class);
             if (cbEnableCRTShader.isChecked()) {
-                if (crtEffect == null) renderer.effectComposer.addEffect(new CRTEffect());
+                if (currentCrt == null) renderer.effectComposer.addEffect(new CRTEffect());
             }
-            else if (crtEffect != null) renderer.effectComposer.removeEffect(crtEffect);
+            else if (currentCrt != null) renderer.effectComposer.removeEffect(currentCrt);
+
+            FSRSharpEffect currentFsr = renderer.effectComposer.getEffect(FSRSharpEffect.class);
+            if (cbEnableFSRSharpen.isChecked()) {
+                if (currentFsr == null) renderer.effectComposer.addEffect(new FSRSharpEffect());
+            }
+            else if (currentFsr != null) renderer.effectComposer.removeEffect(currentFsr);
 
             saveProfile(sProfile);
         });
@@ -150,6 +164,7 @@ public class ScreenEffectDialog extends ContentDialog {
 
         cbEnableFXAA.setChecked(false);
         cbEnableCRTShader.setChecked(false);
+        cbEnableFSRSharpen.setChecked(false);
     }
 
     private void saveProfile(Spinner sProfile) {
@@ -164,6 +179,7 @@ public class ScreenEffectDialog extends ContentDialog {
             settings.put("gamma", sbGamma.getValue());
             settings.put("fxaa", cbEnableFXAA.isChecked());
             settings.put("crt_shader", cbEnableCRTShader.isChecked());
+            settings.put("fsr_sharpen", cbEnableFSRSharpen.isChecked());
 
             for (String profile : oldProfiles) {
                 String name = profile.split(":")[0];
@@ -189,6 +205,7 @@ public class ScreenEffectDialog extends ContentDialog {
                     sbGamma.setValue(settings.getFloat("gamma", 1.0f));
                     cbEnableFXAA.setChecked(settings.getBoolean("fxaa", false));
                     cbEnableCRTShader.setChecked(settings.getBoolean("crt_shader", false));
+                    cbEnableFSRSharpen.setChecked(settings.getBoolean("fsr_sharpen", false));
                 }
                 break;
             }

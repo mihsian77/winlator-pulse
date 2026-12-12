@@ -81,6 +81,11 @@ public class TaggedSelectionBox extends LinearLayout {
         ((TextView)findViewById(R.id.TVLabel)).setText(label);
     }
 
+    /** 长按显示框时的回调。用它的人自己决定弹什么，比如组件说明。 */
+    public void setOnInfoLongClickListener(View.OnLongClickListener listener) {
+        findViewById(R.id.LLDisplayBox).setOnLongClickListener(listener);
+    }
+
     public String[] getItems() {
         return items;
     }

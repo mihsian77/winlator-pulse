@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.PopupMenu;
@@ -26,10 +27,23 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public abstract class GeneralComponents {
     public enum InstallMode {DOWNLOAD, FILE, BOTH}
-    private static final String INSTALLABLE_COMPONENTS_URL = "http://cdn4.52emu.cn/wlt/v10/installable_components/%s";
+    // 加速节点列表（按 MirrorHub 延迟排序）
+    private static final String[] INDEX_URL_TEMPLATES = {
+        "https://cdn.jsdelivr.net/gh/mihsian77/winlator-components@main/%s/index.txt",
+        "https://fastly.jsdelivr.net/gh/mihsian77/winlator-components@main/%s/index.txt",
+        "https://gcore.jsdelivr.net/gh/mihsian77/winlator-components@main/%s/index.txt",
+        "https://raw.githubusercontent.com/mihsian77/winlator-components/main/%s/index.txt"
+    };
+
+    private static final String[] DOWNLOAD_URL_TEMPLATES = {
+        "https://gh-proxy.com/https://github.com/mihsian77/winlator-components/releases/download/%s/%s",
+        "https://ghfast.top/https://github.com/mihsian77/winlator-components/releases/download/%s/%s",
+        "https://ghproxy.net/https://github.com/mihsian77/winlator-components/releases/download/%s/%s",
+        "https://github.com/mihsian77/winlator-components/releases/download/%s/%s"
+    };
 
     public enum Type {
-        BOX64, TURNIP, DXVK, VKD3D, WINED3D, SOUNDFONT, ADRENOTOOLS_DRIVER;
+        BOX64, TURNIP, DXVK, VKD3D, WINED3D, SOUNDFONT, ADRENOTOOLS_DRIVER, D7VK, D8VK, VIRGL;
 
         private String lowerName() {
             return name().toLowerCase(Locale.ENGLISH);
@@ -51,6 +65,12 @@ public abstract class GeneralComponents {
                     return "SoundFont";
                 case ADRENOTOOLS_DRIVER:
                     return "Adrenotools Driver";
+                case D7VK:
+                    return "D7VK";
+                case D8VK:
+                    return "D8VK";
+                case VIRGL:
+                    return "VirGL";
             }
 
             return "";
@@ -61,10 +81,13 @@ public abstract class GeneralComponents {
                 case BOX64:
                     return "box64";
                 case TURNIP:
+                case VIRGL:
                     return "graphics_driver";
                 case WINED3D:
                 case DXVK:
                 case VKD3D:
+                case D7VK:
+                case D8VK:
                     return "dxwrapper";
                 case SOUNDFONT:
                     return "soundfont";
@@ -81,7 +104,19 @@ public abstract class GeneralComponents {
                 case ADRENOTOOLS_DRIVER:
                     return new File(componentDir, identifier);
                 default:
-                    return new File(componentDir, lowerName()+"-"+identifier+".tzst");
+                    File expected = new File(componentDir, lowerName()+"-"+identifier+".tzst");
+                    if (expected.isFile()) return expected;
+                    // 仓库中部分资产命名不规范（如 WineD3D-11.6.tzst、VKD3D-RE-FIX.tzst），
+                    // 按实际落地文件名做不区分大小写的兜底匹配，否则会静默回退到内置版本
+                    String id = identifier.toLowerCase(Locale.ENGLISH);
+                    String[] candidates = componentDir.list((dir, name) -> {
+                        String lower = name.toLowerCase(Locale.ENGLISH);
+                        if (!lower.endsWith(".tzst")) return false;
+                        String base = lower.substring(0, lower.length() - 5);
+                        return base.equals(id) || base.endsWith("-"+id);
+                    });
+                    if (candidates != null && candidates.length == 1) return new File(componentDir, candidates[0]);
+                    return expected;
             }
         }
 
@@ -91,6 +126,8 @@ public abstract class GeneralComponents {
                 case DXVK:
                 case VKD3D:
                 case WINED3D:
+                case D7VK:
+                case D8VK:
                     return new File(rootDir, RootFS.WINEPREFIX+"/drive_c/windows");
                 case SOUNDFONT:
                     File destination = new File(context.getCacheDir(), "soundfont");
@@ -106,10 +143,8 @@ public abstract class GeneralComponents {
             if (this == Type.SOUNDFONT || this == ADRENOTOOLS_DRIVER) {
                 installMode = InstallMode.FILE;
             }
-            else if (this == Type.WINED3D ||
-                     this == Type.DXVK ||
-                     this == Type.VKD3D ||
-                     this == Type.BOX64) {
+            else if (this == Type.WINED3D || this == Type.DXVK || this == Type.VKD3D ||
+                     this == Type.D7VK || this == Type.D8VK || this == Type.BOX64) {
                 installMode = InstallMode.BOTH;
             }
             else installMode = InstallMode.DOWNLOAD;
@@ -117,7 +152,7 @@ public abstract class GeneralComponents {
         }
 
         private boolean isVersioned() {
-            return this == BOX64 || this == TURNIP || this == DXVK || this == VKD3D || this == WINED3D;
+            return this == BOX64 || this == TURNIP || this == DXVK || this == VKD3D || this == WINED3D || this == D7VK || this == D8VK || this == VIRGL;
         }
     }
 
@@ -218,10 +253,13 @@ public abstract class GeneralComponents {
             TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, sourcePath, destination, onExtractFileListener);
         }
         else {
-            File componentDir = getComponentDir(type, context);
-            File source = new File(componentDir, type.lowerName()+"-"+identifier+".tzst");
+            // 必须走 getSource 的兜底匹配：仓库里有 WineD3D-11.6.tzst 这类非标准命名，
+            // 直接拼 lowerName()-identifier 会把它们漏掉，表现同样是"装了但启动用不上"
+            File source = type.getSource(context, identifier);
             boolean success = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, source, destination, onExtractFileListener);
             if (!success) {
+                Log.w("GeneralComponents", "component missing: " + source.getName()
+                        + ", falling back to builtin " + defaultVersion);
                 String sourcePath = type.assetFolder()+"/"+type.lowerName()+"-"+defaultVersion+".tzst";
                 TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context, sourcePath, destination, onExtractFileListener);
             }
@@ -229,18 +267,39 @@ public abstract class GeneralComponents {
     }
 
     private static String parseDisplayText(Type type, String filename) {
-        return filename.replace(type.lowerName()+"-", "").replace(".tzst", "").replace(".sf2", "");
+        String name = filename.replace(".tzst", "").replace(".sf2", "");
+        String prefix = type.lowerName()+"-";
+        // 不区分大小写剥离类型前缀，兼容仓库中 WineD3D-11.6.tzst / VKD3D-RE-FIX.tzst 这类命名
+        if (name.toLowerCase(Locale.ENGLISH).startsWith(prefix)) name = name.substring(prefix.length());
+        return name;
     }
 
     private static void downloadComponentFile(final Type type, final String filename, final Spinner spinner, final String defaultItem) {
         final Activity activity = (Activity)spinner.getContext();
         File destination = new File(getComponentDir(type, activity), filename);
         if (destination.isFile()) destination.delete();
-        HttpUtils.download(activity, String.format(INSTALLABLE_COMPONENTS_URL, type.lowerName()+"/"+filename), destination, (success) -> {
+
+        tryDownloadFromMirror(activity, type, filename, destination, spinner, defaultItem, 0);
+    }
+
+    private static void tryDownloadFromMirror(Activity activity, Type type, String filename, File destination, Spinner spinner, String defaultItem, int index) {
+        if (index >= DOWNLOAD_URL_TEMPLATES.length) {
+            // 所有节点都失败
+            activity.runOnUiThread(() -> {
+                AppUtils.showToast(activity, R.string.a_network_error_occurred);
+            });
+            return;
+        }
+
+        String url = String.format(DOWNLOAD_URL_TEMPLATES[index], type.lowerName(), filename);
+        HttpUtils.download(activity, url, destination, (success) -> {
             if (success) {
                 loadSpinner(type, spinner, parseDisplayText(type, filename), defaultItem);
+            } else {
+                // 当前节点失败，尝试下一个
+                if (destination.exists()) destination.delete();
+                tryDownloadFromMirror(activity, type, filename, destination, spinner, defaultItem, index + 1);
             }
-            else AppUtils.showToast(activity, R.string.a_network_error_occurred);
         });
     }
 
@@ -353,25 +412,60 @@ public abstract class GeneralComponents {
         final Activity activity = (Activity)spinner.getContext();
         final PreloaderDialog preloaderDialog = new PreloaderDialog(activity);
         preloaderDialog.show(R.string.loading);
-        HttpUtils.download(String.format(INSTALLABLE_COMPONENTS_URL, type.lowerName()+"/index.txt"), (content) -> activity.runOnUiThread(() -> {
+        tryLoadIndex(activity, preloaderDialog, type, spinner, defaultItem, 0);
+    }
+
+    private static void tryLoadIndex(Activity activity, PreloaderDialog preloaderDialog, Type type, Spinner spinner, String defaultItem, int index) {
+        if (index >= INDEX_URL_TEMPLATES.length) {
+            // 所有节点都失败
+            activity.runOnUiThread(() -> {
+                preloaderDialog.close();
+                AppUtils.showToast(activity, R.string.a_network_error_occurred);
+            });
+            return;
+        }
+
+        String url = String.format(INDEX_URL_TEMPLATES[index], type.lowerName());
+        HttpUtils.download(url, (content) -> {
+            if (content != null) {
+                handleIndexResult(activity, preloaderDialog, type, spinner, defaultItem, content);
+            } else {
+                tryLoadIndex(activity, preloaderDialog, type, spinner, defaultItem, index + 1);
+            }
+        });
+    }
+
+    private static void handleIndexResult(Activity activity, PreloaderDialog preloaderDialog, Type type, Spinner spinner, String defaultItem, String content) {
+        activity.runOnUiThread(() -> {
             preloaderDialog.close();
             if (content != null) {
-                if (content.isEmpty()) {
+                String[] lines = content.split("\n");
+                ArrayList<String> validFilenames = new ArrayList<>();
+                for (String line : lines) {
+                    line = line.trim();
+                    // 跳过空行与标题/注释行，避免把 "# ..." / "Available versions:" 当组件
+                    if (line.isEmpty() || line.startsWith("#")) continue;
+                    String lower = line.toLowerCase(Locale.ENGLISH);
+                    if (!lower.endsWith(".tzst") && !lower.endsWith(".sf2")) continue;
+                    validFilenames.add(line);
+                }
+
+                if (validFilenames.isEmpty()) {
                     AppUtils.showToast(activity, R.string.there_are_no_items_to_download);
                     return;
                 }
-                final String[] filenames = content.split("\n");
-                final String[] items = filenames.clone();
-                for (int i = 0; i < items.length; i++) {
-                    items[i] = type.title()+" "+parseDisplayText(type, items[i]);
+
+                final String[] filenames = validFilenames.toArray(new String[0]);
+                final String[] items = new String[filenames.length];
+                for (int i = 0; i < filenames.length; i++) {
+                    items[i] = type.title()+" "+parseDisplayText(type, filenames[i]);
                 }
 
                 ContentDialog.showSelectionList(activity, R.string.install_component, items, false, (positions) -> {
                     if (!positions.isEmpty()) downloadComponentFile(type, filenames[positions.get(0)], spinner, defaultItem);
                 });
             }
-            else AppUtils.showToast(activity, R.string.a_network_error_occurred);
-        }));
+        });
     }
 
     public static void initViews(final Type type, View toolbox, final Spinner spinner, final String selectedItem, final String defaultItem) {

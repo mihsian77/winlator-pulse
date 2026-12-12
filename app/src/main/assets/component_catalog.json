@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "note": "图形驱动与 DX 包装器的清单。只描述可选列表和说明文字，运行时的 env/配置对话框逻辑仍在代码里，加新驱动除了这里还要接那一处。",
+  "drivers": [
+    {
+      "id": "turnip",
+      "api": "vulkan",
+      "name": "Turnip",
+      "description": "Mesa 的 Adreno 开源 Vulkan 驱动。Adreno 设备的首选，随包带两个版本。",
+      "author": "Mesa / freedreno",
+      "license": "MIT",
+      "gpuTargets": [
+        "adreno"
+      ],
+      "bundled": [
+        "turnip-25.3.0.tzst",
+        "turnip-26.2.0.tzst"
+      ]
+    },
+    {
+      "id": "vortek",
+      "api": "vulkan",
+      "name": "Vortek",
+      "description": "Winlator 系的 Vulkan 转换层，走系统自带的 Vulkan 驱动。非 Adreno 设备（Mali / Xclipse）选它。12 月这版重做了 swapchain，加了 immediate/mailbox/fifo 呈现模式和最大帧率选项。",
+      "author": "Winlator lineage",
+      "license": "上游未标注",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "vortek-3.0.tzst"
+      ]
+    },
+    {
+      "id": "zink",
+      "api": "opengl",
+      "name": "Zink",
+      "description": "把 OpenGL 跑在 Vulkan 上的 Mesa 驱动，默认的 OpenGL 后端。",
+      "author": "Mesa",
+      "license": "MIT",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "zink-22.2.5.tzst"
+      ]
+    },
+    {
+      "id": "virgl",
+      "api": "opengl",
+      "name": "VirGL",
+      "description": "虚拟化 GPU 的 OpenGL 后端，只有特殊场景用得上。",
+      "author": "Mesa",
+      "license": "MIT",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "virgl-23.1.9.tzst"
+      ]
+    },
+    {
+      "id": "gladio",
+      "api": "opengl",
+      "name": "Gladio",
+      "description": "Winlator 系自带的一条 OpenGL 路径。12 月这版修了 M.U.G.E.N 黑屏和窗口模式黑屏，ARB 程序也重做了（Quake 4 能正常渲染）。",
+      "author": "Winlator lineage",
+      "license": "上游未标注",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "gladio-1.2.tzst"
+      ]
+    }
+  ],
+  "wrappers": [
+    {
+      "id": "wined3d",
+      "api": "d3d",
+      "name": "WineD3D",
+      "description": "Wine 自带的 D3D 实现，兼容性兜底，性能一般。",
+      "author": "Wine",
+      "license": "LGPL-2.1",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": []
+    },
+    {
+      "id": "dxvk",
+      "api": "d3d",
+      "name": "DXVK",
+      "description": "D3D9/10/11 转 Vulkan，Android 上的默认选择，随包带三个版本。",
+      "author": "doitsujin / DXVK",
+      "license": "zlib",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "dxvk-1.12.0-sarek.tzst",
+        "dxvk-2.4.1.tzst",
+        "dxvk-2.7.1-binsem-gpl.tzst"
+      ]
+    },
+    {
+      "id": "vkd3d",
+      "api": "d3d12",
+      "name": "VKD3D",
+      "description": "D3D12 转 Vulkan。",
+      "author": "Wine / vkd3d",
+      "license": "LGPL-2.1",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "vkd3d-2.14.1.tzst"
+      ]
+    },
+    {
+      "id": "cnc-ddraw",
+      "api": "ddraw",
+      "name": "CNC DDraw",
+      "description": "老 2D 游戏的 DirectDraw 兼容层，挂在 DXVK / WineD3D 的 ddraw 槽位上。",
+      "author": "FunkyFr3sh / cnc-ddraw",
+      "license": "MIT",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "cnc-ddraw-6.6"
+      ]
+    },
+    {
+      "id": "d7vk",
+      "api": "ddraw",
+      "name": "D7VK",
+      "description": "D3D7 及更早版本转 Vulkan。",
+      "author": "WinterSnowfall / D7VK",
+      "license": "zlib",
+      "gpuTargets": [
+        "all"
+      ],
+      "bundled": [
+        "d7vk-2.1.tzst"
+      ]
+    }
+  ]
+}
