@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/box64_rc_process_name" />
+
+    <EditText
+        style="@style/EditText"
+        android:id="@+id/ETProcessName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="text"
+        android:hint="@string/box64_rc_process_name_hint" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/box64_rc_vars" />
+
+    <EditText
+        style="@style/EditText"
+        android:id="@+id/ETVars"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="top"
+        android:minLines="3"
+        android:maxLines="6"
+        android:inputType="textMultiLine|textNoSuggestions"
+        android:typeface="monospace"
+        android:hint="@string/box64_rc_vars_hint" />
+</LinearLayout>

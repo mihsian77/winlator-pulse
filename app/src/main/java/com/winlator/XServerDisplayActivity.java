@@ -626,6 +626,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
             guestProgramLauncherComponent.setBox64Preset(launchArgs != null ? launchArgs.getExtra("box64Preset", container.getBox64Preset()) : container.getBox64Preset());
             guestProgramLauncherComponent.setBox64Version(launchArgs != null ? launchArgs.getExtra("box64Version", container.getBox64Version()) : container.getBox64Version());
+            guestProgramLauncherComponent.setBox64RcExtra(container.getBox64Rc());
         }
 
         environment = new XEnvironment(this, rootFS);

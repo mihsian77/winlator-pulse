@@ -8,6 +8,8 @@ import androidx.preference.PreferenceManager;
 
 import com.winlator.box64.Box64Preset;
 import com.winlator.box64.Box64PresetManager;
+import com.winlator.box64.rc.RCFile;
+import com.winlator.box64.rc.RCManager;
 import com.winlator.core.Callback;
 import com.winlator.core.DefaultVersion;
 import com.winlator.core.EnvVars;
@@ -29,6 +31,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     private EnvVars envVars;
     private String box64Preset = Box64Preset.CONSERVATIVE;
     private String box64Version = DefaultVersion.BOX64;
+    private String box64RcExtra = "";
     private Callback<Integer> terminationCallback;
     private static final Object lock = new Object();
 
@@ -74,6 +77,10 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
 
     public void setEnvVars(EnvVars envVars) {
         this.envVars = envVars;
+    }
+
+    public void setBox64RcExtra(String box64RcExtra) {
+        this.box64RcExtra = box64RcExtra != null ? box64RcExtra : "";
     }
 
     public String getBox64Preset() {
@@ -152,7 +159,23 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
     private void copyDefaultBox64RCFile() {
         Context context = environment.getContext();
         RootFS rootFS = environment.getRootFS();
-        FileUtils.copy(context, "box64/default.box64rc", new File(rootFS.getRootDir(), "/etc/config.box64rc"));
+        File targetFile = new File(rootFS.getRootDir(), "/etc/config.box64rc");
+
+        if (box64RcExtra.isEmpty()) {
+            FileUtils.copy(context, "box64/default.box64rc", targetFile);
+            return;
+        }
+
+        RCFile userRc = RCManager.loadRCFile(context, box64RcExtra);
+        if (userRc == null) {
+            FileUtils.copy(context, "box64/default.box64rc", targetFile);
+            return;
+        }
+
+        String defaultRc = FileUtils.readString(context, "box64/default.box64rc");
+        String merged = userRc.mergeInto(defaultRc);
+        if (merged != null && FileUtils.writeString(targetFile, merged)) return;
+        FileUtils.copy(context, "box64/default.box64rc", targetFile);
     }
 
     private void addBox64EnvVars(EnvVars envVars) {

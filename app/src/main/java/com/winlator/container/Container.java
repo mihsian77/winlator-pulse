@@ -58,6 +58,7 @@ public class Container {
     private String desktopTheme = WineThemeManager.DEFAULT_DESKTOP_THEME;
     private String box64Preset = Box64Preset.DEFAULT;
     private String box64Version = DefaultVersion.BOX64;
+    private String box64rc = "";
     private File rootDir;
     private JSONObject extraData;
 
@@ -234,6 +235,14 @@ public class Container {
         this.box64Version = box64Version;
     }
 
+    public String getBox64Rc() {
+        return box64rc;
+    }
+
+    public void setBox64Rc(String box64rc) {
+        this.box64rc = box64rc != null ? box64rc : "";
+    }
+
     public File getRootDir() {
         return rootDir;
     }
@@ -348,6 +357,7 @@ public class Container {
             data.put("startupSelection", startupSelection);
             data.put("box64Preset", box64Preset);
             data.put("box64Version", box64Version);
+            if (!box64rc.isEmpty()) data.put("box64rc", box64rc);
             data.put("desktopTheme", desktopTheme);
             data.put("extraData", extraData);
 
@@ -433,6 +443,9 @@ public class Container {
                     break;
                 case "box64Version" :
                     setBox64Version(data.getString(key));
+                    break;
+                case "box64rc" :
+                    setBox64Rc(data.getString(key));
                     break;
                 case "audioDriver" :
                     setAudioDriver(data.getString(key));

@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -39,6 +40,7 @@ import com.winlator.container.Drive;
 import com.winlator.container.GraphicsDrivers;
 import com.winlator.contentdialog.AddEnvVarDialog;
 import com.winlator.contentdialog.AudioDriverConfigDialog;
+import com.winlator.contentdialog.Box64RcDialog;
 import com.winlator.contentdialog.ContentDialog;
 import com.winlator.contentdialog.VortekConfigDialog;
 import com.winlator.core.AppUtils;
@@ -186,6 +188,17 @@ public class ContainerDetailFragment extends Fragment {
         final Spinner sBox64Preset = view.findViewById(R.id.SBox64Preset);
         Box64PresetManager.loadSpinner(sBox64Preset, isEditMode() ? container.getBox64Preset() : preferences.getString("box64_preset", Box64Preset.DEFAULT));
 
+        final String[] box64Rc = {isEditMode() ? container.getBox64Rc() : ""};
+        final Button btBox64Rc = view.findViewById(R.id.BTBox64Rc);
+        updateBox64RcButton(btBox64Rc, box64Rc[0]);
+        btBox64Rc.setOnClickListener((v) -> {
+            Box64RcDialog dialog = new Box64RcDialog(context, box64Rc[0], (json) -> {
+                box64Rc[0] = json;
+                updateBox64RcButton(btBox64Rc, json);
+            });
+            dialog.show();
+        });
+
         final CPUListView cpuListView = view.findViewById(R.id.CPUListView);
         final CPUListView cpuListViewWoW64 = view.findViewById(R.id.CPUListViewWoW64);
 
@@ -242,6 +255,7 @@ public class ContainerDetailFragment extends Fragment {
                     container.setStartupSelection(startupSelection);
                     container.setBox64Preset(box64Preset);
                     container.setBox64Version(box64VersionSelected);
+                    container.setBox64Rc(box64Rc[0]);
                     container.setDesktopTheme(desktopTheme);
 
                     ArrayList<ControlsProfile> profiles = new InputControlsManager(context).getProfiles(true);
@@ -281,6 +295,7 @@ public class ContainerDetailFragment extends Fragment {
                     data.put("startupSelection", startupSelection);
                     data.put("box64Preset", box64Preset);
                     data.put("box64Version", box64VersionSelected);
+                    data.put("box64rc", box64Rc[0]);
                     data.put("desktopTheme", desktopTheme);
 
                     if (wineInfos.size() > 1) {
@@ -310,6 +325,11 @@ public class ContainerDetailFragment extends Fragment {
             catch (JSONException e) {}
         });
         return view;
+    }
+
+    private void updateBox64RcButton(Button button, String rcJson) {
+        int count = Box64RcDialog.countItems(getContext(), rcJson);
+        button.setText(count > 0 ? getString(R.string.box64_rc_per_exe_count, count) : getString(R.string.box64_rc_per_exe));
     }
 
     private void saveWineRegistryKeys(View view) {

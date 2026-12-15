@@ -575,6 +575,14 @@
                             style="@style/ComboBox"
                             android:id="@+id/SBox64Preset"
                             android:layout_width="match_parent" />
+
+                        <Button
+                            style="@style/ButtonNeutral"
+                            android:id="@+id/BTBox64Rc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/box64_rc_per_exe" />
                     </LinearLayout>
 
                     <TextView
