@@ -45,6 +45,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 public class ContentsFragment extends Fragment {
+    private static final String ARG_CATEGORY = "category";
     private static final String[] FILE_TYPES = {"dxvk", "vkd3d", "box64", "turnip", "wined3d", "d7vk", "d8vk", "virgl", "wine", "proton", "vkd3d-nightly", "d7vk-nightly", "box64-nightly"};
 
     // 有在线仓库的组件类型（可以在线下载）
@@ -83,6 +84,16 @@ public class ContentsFragment extends Fragment {
         return category;
     }
 
+    public static ContentsFragment newInstance(String category) {
+        ContentsFragment fragment = new ContentsFragment();
+        if (category != null) {
+            Bundle args = new Bundle();
+            args.putString(ARG_CATEGORY, category);
+            fragment.setArguments(args);
+        }
+        return fragment;
+    }
+
     private String baseFilesPath;
     private String currentCategory = FILE_TYPES[0];
 
@@ -101,6 +112,13 @@ public class ContentsFragment extends Fragment {
         super.onCreate(savedInstanceState);
         baseFilesPath = requireContext().getFilesDir().getAbsolutePath();
         initDirectories();
+
+        if (getArguments() != null) {
+            String initialCategory = getArguments().getString(ARG_CATEGORY);
+            if (initialCategory != null && java.util.Arrays.asList(FILE_TYPES).contains(initialCategory)) {
+                currentCategory = initialCategory;
+            }
+        }
 
         // 注册文件选择器
         filePickerLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
