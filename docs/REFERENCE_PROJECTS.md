@@ -21,11 +21,9 @@
 
 | 用途 | 来源 | 备注 |
 |---|---|---|
-| Pulse 的代码基底 | `hostei33/winlator-cn` | 已加为 `upstream` remote |
 | Winlator 官方 | `brunodev85/winlator` | 判断"原版行为"时的对照基准 |
 | Turnip 驱动源码 | `brunodev85/mesa3d-custom` | 每个版本一个 `turnip-*` 子目录，脚本取名字最大的那个 |
 | 每夜版组件 | `nicholasx417/WinNative-Components` | `.wcp` 转 `.tzst`，同步进 `dxvk-nightly` / `vkd3d-nightly` |
-| hostei33 组件 CDN | `cdn4.52emu.cn/wlt/v10/installable_components/<分类>/index.txt` | 只覆盖部分分类，`virgl` / `soundfont` / `wine` / `proton` / `adrenotools` 都是 404 |
 | 第三方组件目录 | `The412Banner/winlator-contents` | 有 `components.json`、`linux-protons.json`、`steamlite.json` 等，**wine/proton 可能的现成源，还没研究** |
 
 ---
