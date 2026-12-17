@@ -54,7 +54,34 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class InputControlsFragment extends Fragment {
-    private static final String INPUT_CONTROLS_URL = "https://raw.githubusercontent.com/brunodev85/winlator/main/input_controls/%s";
+    private static final String[] INPUT_CONTROLS_URLS = {
+        "https://fastly.jsdelivr.net/gh/mihsian77/winlator-components@main/input_controls/%s",
+        "https://gcore.jsdelivr.net/gh/mihsian77/winlator-components@main/input_controls/%s",
+        "https://cdn.jsdelivr.net/gh/mihsian77/winlator-components@main/input_controls/%s",
+        "https://raw.githubusercontent.com/mihsian77/winlator-components/main/input_controls/%s"
+    };
+
+    private static void downloadInputControls(String fileName, Callback<String> callback) {
+        String encoded;
+        try {
+            encoded = java.net.URLEncoder.encode(fileName, "UTF-8").replace("+", "%20");
+        }
+        catch (Exception e) {
+            encoded = fileName;
+        }
+        downloadInputControlsFrom(encoded, 0, callback);
+    }
+
+    private static void downloadInputControlsFrom(String encodedName, int urlIndex, Callback<String> callback) {
+        if (urlIndex >= INPUT_CONTROLS_URLS.length) {
+            callback.call(null);
+            return;
+        }
+        HttpUtils.download(String.format(INPUT_CONTROLS_URLS[urlIndex], encodedName), (content) -> {
+            if (content != null) callback.call(content);
+            else downloadInputControlsFrom(encodedName, urlIndex + 1, callback);
+        });
+    }
     private InputControlsManager manager;
     private ControlsProfile currentProfile;
     private Runnable updateLayout;
@@ -307,7 +334,7 @@ public class InputControlsFragment extends Fragment {
         final AtomicInteger processedItemCount = new AtomicInteger();
 
         for (int position : positions) {
-            HttpUtils.download(String.format(INPUT_CONTROLS_URL, items[position]), (content) -> {
+            downloadInputControls(items[position], (content) -> {
                 try {
                     if (content != null) manager.importProfile(new JSONObject(content));
                 }
@@ -326,7 +353,7 @@ public class InputControlsFragment extends Fragment {
     private void downloadProfileList(final Spinner sProfile) {
         final MainActivity activity = (MainActivity)getActivity();
         activity.preloaderDialog.show(R.string.loading);
-        HttpUtils.download(String.format(INPUT_CONTROLS_URL, "index.txt"), (content) -> activity.runOnUiThread(() -> {
+        downloadInputControls("index.txt", (content) -> activity.runOnUiThread(() -> {
             activity.preloaderDialog.close();
             if (content != null) {
                 final String[] items = content.split("\n");
