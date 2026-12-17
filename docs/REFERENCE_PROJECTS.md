@@ -1,7 +1,7 @@
 # 参考项目与来源清单
 
 这份文件的用途只有一个：不靠记忆。后面要动构建、动组件、动驱动之前，先看这里，别再从零想一遍。
-最后更新：2026-11-08
+最后更新：2026-12-17
 
 ---
 
@@ -13,7 +13,7 @@
 | `mihsian77/winlator-components` | 组件分发，所有可下载组件的 release + index | `sync_components.py`、`.github/workflows/sync-*.yml` |
 | `mihsian77/winlator-driver-builder` | Turnip 驱动的 CI 编译与发布 | `build_turnip.sh`、`build.yml`、`mesa-watcher.yml` |
 
-分支约定：主分支 `main`，本地开发在 `sync-merge` 上叠，最后推 `HEAD:main`。
+分支约定：主分支 `main`（已切到 Pulse 清理线），本地开发在 `sync-113` 上叠，完成后推 `main`。
 
 ---
 
@@ -43,7 +43,11 @@
 | `ggt64818-sys/winlator` | Glibc，带 VKWIND | **VKWIND / VKWIND11（D3D9→Vulkan 翻译层）** | 候选移植组件 |
 | `faux123/GameNative-Mali` | GameNative 的 Mali 分支 | Mali/高通向适配 | 只看 Mali 相关 |
 | `adesyaefull/WinlatorMaliPlus` | Mali 增强版 | ZeroFG 帧生成 | Mali 设备才有意义 |
-| `zenithblue-oss/panprobe` | PanVK 的信息与驱动测试工具 | PanVK 驱动验证方法 | 调研性质 |
+| `zenithblue-oss/panprobe` | PanVK 本机驱动测试 App（MIT，Mali CSF） | `bundled-driver.json` + sha256 分发、fork 子进程隔离测试、dlopen 手动解析入口、日志 zip 上报 | 加载与隔离方式可参考，Mali 单一取向 |
+| `yourlin/vkt` | Mali/通用 Vulkan 命令行烟测 + benchmark，MIT-0，配套 malisx2 与 Eden | dlopen 单 so、离屏读回比对、逐条 PASS/FAIL 附实际值、退出码结论、YAML 选测试集、skip/strict 两档 | 加载与断言闭环最贴近我们；CLI 形态不搬，测试项按 Mali/Eden 取向 |
+| `The412Banner/DriverLab` | 双驱动对照实测 App（CTS + GLES + 跑分），GPL-3.0 | vkshim 双入口加载（HAL HMI / loader ICD）、zip 内依赖库同目录加载、崩溃隔离、重复跑抓偶发、结果落盘 schema、跑分轮换消除偏差 | 开源可参考加载与报告结构；CTS 全量、`.rd` 命令流记录、寄存器 diff、反编译检查器 MVP 不搬 |
+| `faux123/fauxvktest` | Android Vulkan 驱动实测 App；GitHub 仓仅 issue tracker，APK 闭源上架 Play | 校验/跑分/特性覆盖/样例扫雷/双驱动对比的产品分层 | 只作形态对照，加载与断言实现不可考 |
+| `zFitness/driverscope-web` | Vk Driver Lab：信息解析、导入对比、离屏跑分；源码私有，仓内是落地页 + release 锚点 | 驱动信息对比维度（扩展/limits/队列族/格式）、驱动库统一建模、原始数据导出 | 源码私有不可搬，Adreno 限定 |
 | `ajay9634/winlator-ajay` | 老牌 Winlator 分支（原 `ajay9634/winlator` 已改名） | 多版本管理思路 | 备用参考 |
 | `afeimod/winlator` | 多 DXVK 版本预打包在 assets | 早期组件的组织方式 | 我们已超越，只作历史参考 |
 | `REF4IK/CronyX` | — | — | **已删除（404），不要再找** |
