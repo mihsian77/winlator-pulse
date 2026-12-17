@@ -1,12 +1,12 @@
 <p align="center">
-	<img src="logo.png" width="376" height="128" alt="Winlator Logo" />
+	<img src="logo.png" width="376" height="128" alt="Winlator Pulse Logo" />
 </p>
 
-# Winlator-CN
+# Winlator Pulse
 
-Winlator-CN为Winlator的改版，可通过 Wine 和 Box86/Box64 运行 Windows（x86_64）应用程序。
-本仓库用于存放 Winlator 应用源码的最新更新内容。
-如需了解更多信息及下载发行版，请访问：http://52emu.cn/wp/376.html
+Winlator 的个人修改版，代码基于官方 [brunodev85/winlator](https://github.com/brunodev85/winlator)，通过 Wine 和 Box86/Box64 运行 Windows（x86_64）应用程序。
+
+本仓库是 Pulse 主线源码，改动集中在组件源、容器设置和界面细节上，具体看提交记录。发行包在 Releases 里拿。
 
 # 致谢与第三方项目
 - 原项目 https://github.com/brunodev85/winlator
@@ -18,6 +18,7 @@ Winlator-CN为Winlator的改版，可通过 Wine 和 Box86/Box64 运行 Windows�
 - VKD3D ([gitlab.winehq.org/wine/vkd3d](https://gitlab.winehq.org/wine/vkd3d))
 - CNC DDraw ([github.com/FunkyFr3sh/cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw))
 - RootFS & WFM by [Waim908](https://github.com/Waim908)
+- [moze30](https://github.com/moze30)
 
 特别感谢所有参与这些项目的开发者。<br>
 感谢所有信任并支持本项目的人们。

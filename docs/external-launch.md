@@ -1,8 +1,8 @@
 # 外置跳转启动 exe 与运行时参数覆盖 —— 设计文档
 
 > 状态：**P1 / P2 已实现**（含 `save=true` 持久化容器配置与**目录传递/自动盘符挂载**）；P3 的 `ACTION_VIEW` / `content://` 未实现
-> 目标版本：11.2.cn.x
-> 影响面：纯 Java，无 native、无构建流程改动（`.github/workflows/*`、`.cnb.yml` 均不受影响）
+> 目标版本：11.3.pulse.x
+> 影响面：纯 Java，无 native、无构建流程改动（`.github/workflows/*` 不受影响）
 
 ## 0. 实现索引
 
