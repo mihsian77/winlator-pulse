@@ -18,6 +18,11 @@
 
 -dontobfuscate
 
+# HUD 通过反射读取实际绘制视口，R8 会裁掉只被反射引用的方法
+-keepclassmembers class com.winlator.renderer.GLRenderer {
+    public void getContentRect(android.graphics.Rect);
+}
+
 # Keep native methods: they are registered by name in JNI_OnLoad, so R8 must not
 # remove them (a shrunk method makes RegisterNatives fail and the app cannot start).
 -keepclasseswithmembers class * {
