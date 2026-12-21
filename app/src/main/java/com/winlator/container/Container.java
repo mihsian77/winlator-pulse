@@ -179,6 +179,16 @@ public class Container {
         this.transientDrives = true;
     }
 
+    // 3-6：内置 WinlatorHUD 的四种形态；0-2 仍是原 FrameRating 的 DISABLED/SIMPLE/FULL，旧容器数据照常有效
+    public static final byte HUD_MODE_WINLATOR_HANDHELD = 3;
+    public static final byte HUD_MODE_WINLATOR_DRAWER = 4;
+    public static final byte HUD_MODE_WINLATOR_CANVAS = 5;
+    public static final byte HUD_MODE_WINLATOR_RIBBON = 6;
+
+    public static boolean isWinlatorHudMode(byte hudMode) {
+        return hudMode >= HUD_MODE_WINLATOR_HANDHELD && hudMode <= HUD_MODE_WINLATOR_RIBBON;
+    }
+
     public byte getHUDMode() {
         return hudMode;
     }

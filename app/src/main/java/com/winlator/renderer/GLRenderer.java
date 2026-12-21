@@ -14,6 +14,7 @@ import com.winlator.core.Bitmask;
 import com.winlator.core.Callback;
 import com.winlator.core.GPUHelper;
 import com.winlator.core.ImageUtils;
+import com.winlator.hud.WinlatorHUD;
 import com.winlator.math.Mathf;
 import com.winlator.math.XForm;
 import com.winlator.renderer.material.CursorMaterial;
@@ -121,6 +122,8 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
             effectComposer.render();
         }
         else drawFrame();
+        // GLSurfaceView 每次真正出帧（含效果合成）后记一帧，供 WinlatorHUD 统计帧率；未启用 HUD 时是空调用
+        WinlatorHUD.recordFrame();
     }
 
     protected void drawFrame() {

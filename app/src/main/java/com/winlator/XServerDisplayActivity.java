@@ -36,6 +36,7 @@ import com.winlator.container.DXWrappers;
 import com.winlator.container.GraphicsDrivers;
 import com.winlator.container.LaunchArgs;
 import com.winlator.container.Shortcut;
+import com.winlator.hud.WinlatorHUD;
 import com.winlator.contentdialog.ActiveWindowsDialog;
 import com.winlator.contentdialog.AudioDriverConfigDialog;
 import com.winlator.contentdialog.ContentDialog;
@@ -274,7 +275,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         xServer.windowManager.addOnWindowModificationListener(new WindowManager.OnWindowModificationListener() {
             @Override
             public void onUpdateWindowContent(Window window) {
-                if (window.id == frameRatingWindowId) frameRating.update();
+                if (frameRating != null && window.id == frameRatingWindowId) frameRating.update();
             }
 
             @Override
@@ -404,6 +405,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     protected void onDestroy() {
+        WinlatorHUD.release();
         winHandler.stop();
         if (environment != null) environment.stopEnvironmentComponents();
         // 兜底：Activity 未经 exit() 而销毁时也要停掉 logcat，避免进程泄漏。
@@ -728,11 +730,24 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         inputControlsView.setVisibility(View.GONE);
         rootView.addView(inputControlsView);
 
-        if (container != null && container.getHUDMode() != FrameRating.Mode.DISABLED.ordinal()) {
-            frameRating = new FrameRating(this);
-            frameRating.setMode(FrameRating.Mode.values()[container.getHUDMode()]);
-            frameRating.setVisibility(View.GONE);
-            rootView.addView(frameRating);
+        if (container != null) {
+            final byte hudMode = container.getHUDMode();
+            if (Container.isWinlatorHudMode(hudMode)) {
+                // WinlatorHUD 自带容器信息自动探测，这里把容器配置里的值先喂进去（探测只在缺值时补）
+                WinlatorHUD.setGameInfo(
+                        DXWrappers.getName(dxwrapper),
+                        screenInfo.width + "x" + screenInfo.height,
+                        wineInfo != null ? wineInfo.toString() : "");
+                if (WinlatorHUD.init(this)) {
+                    WinlatorHUD.setFormPreset(hudMode - Container.HUD_MODE_WINLATOR_HANDHELD);
+                }
+            }
+            else if (hudMode > FrameRating.Mode.DISABLED.ordinal() && hudMode < FrameRating.Mode.values().length) {
+                frameRating = new FrameRating(this);
+                frameRating.setMode(FrameRating.Mode.values()[hudMode]);
+                frameRating.setVisibility(View.GONE);
+                rootView.addView(frameRating);
+            }
         }
 
         if (container != null) {

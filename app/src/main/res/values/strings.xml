@@ -436,6 +436,10 @@
     <string name="hud_mode">HUD Mode</string>
     <string name="simple_fps">Simple (FPS)</string>
     <string name="full">Full</string>
+    <string name="winlator_hud_handheld">Winlator HUD (Handheld)</string>
+    <string name="winlator_hud_drawer">Winlator HUD (Drawer)</string>
+    <string name="winlator_hud_canvas">Winlator HUD (Canvas)</string>
+    <string name="winlator_hud_ribbon">Winlator HUD (Ribbon)</string>
     <string name="ddraw_wrapper" translatable="false">DDraw Wrapper</string>
     <string name="renderer">Renderer</string>
     <string name="clipboard_charset">Clipboard Charset</string>
