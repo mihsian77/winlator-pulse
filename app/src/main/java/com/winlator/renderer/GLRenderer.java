@@ -3,6 +3,7 @@ package com.winlator.renderer;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Rect;
 import android.opengl.EGL14;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
@@ -296,6 +297,25 @@ public class GLRenderer implements GLSurfaceView.Renderer, WindowManager.OnWindo
     public void toggleFullscreen() {
         toggleFullscreen = true;
         xServerView.requestRender();
+    }
+
+    /** 当前实际绘制游戏画面的视口矩形（XServerView 本地坐标），全屏时等于整个 surface */
+    public void getContentRect(Rect out) {
+        if (out == null) return;
+        int sw = surfaceWidth, sh = surfaceHeight;
+        if (sw <= 0 || sh <= 0) {
+            out.setEmpty();
+            return;
+        }
+        if (fullscreen) {
+            out.set(0, 0, sw, sh);
+        } else {
+            int l = Math.max(0, viewTransformation.viewOffsetX);
+            int t = Math.max(0, viewTransformation.viewOffsetY);
+            int r = Math.min(sw, l + Math.max(0, viewTransformation.viewWidth));
+            int b = Math.min(sh, t + Math.max(0, viewTransformation.viewHeight));
+            out.set(l, t, r, b);
+        }
     }
 
     private Drawable createRootCursorDrawable() {

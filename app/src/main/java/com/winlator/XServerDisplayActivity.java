@@ -738,6 +738,12 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                         DXWrappers.getName(dxwrapper),
                         screenInfo.width + "x" + screenInfo.height,
                         wineInfo != null ? wineInfo.toString() : "");
+                WinlatorHUD.setContentView(xServerView);
+                WinlatorHUD.setVisibilityGate(new WinlatorHUD.VisibilityGate() {
+                    @Override public boolean shouldHide() {
+                        return drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START);
+                    }
+                });
                 if (WinlatorHUD.init(this)) {
                     WinlatorHUD.setFormPreset(hudMode - Container.HUD_MODE_WINLATOR_HANDHELD);
                 }

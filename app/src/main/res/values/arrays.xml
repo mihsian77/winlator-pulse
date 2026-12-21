@@ -95,9 +95,9 @@
         <item>@string/simple_fps</item>
         <item>@string/full</item>
         <item>@string/winlator_hud_handheld</item>
-        <item>@string/winlator_hud_drawer</item>
-        <item>@string/winlator_hud_canvas</item>
-        <item>@string/winlator_hud_ribbon</item>
+        <item>@string/winlator_hud_capsule</item>
+        <item>@string/winlator_hud_rail</item>
+        <item>@string/winlator_hud_diagnostic</item>
     </string-array>
     <string-array name="startup_selection_entries">
         <item>@string/startup_selection_normal</item>

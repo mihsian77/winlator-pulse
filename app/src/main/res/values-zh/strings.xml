@@ -430,9 +430,9 @@
     <string name="simple_fps">仅显示帧率 (FPS)</string>
     <string name="full">全开</string>
     <string name="winlator_hud_handheld">Winlator HUD · 掌机仪表</string>
-    <string name="winlator_hud_drawer">Winlator HUD · 侧栏抽屉</string>
-    <string name="winlator_hud_canvas">Winlator HUD · 模块画布</string>
-    <string name="winlator_hud_ribbon">Winlator HUD · 边缘遥测带</string>
+    <string name="winlator_hud_capsule">Winlator HUD · 微光胶囊</string>
+    <string name="winlator_hud_rail">Winlator HUD · 边缘轨</string>
+    <string name="winlator_hud_diagnostic">Winlator HUD · 诊断台</string>
     <string name="ddraw_wrapper" translatable="false">DDraw 封装器</string>
     <string name="renderer">Renderer</string>
     <string name="contents">附加内容</string>
