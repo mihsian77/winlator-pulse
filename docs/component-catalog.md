@@ -1,54 +1,23 @@
-# 图形驱动 / DX 包装器清单（component_catalog.json）
+# 组件清单（component_catalog.json）
 
-2026-12-09 加的一层。以前容器页里"Vulkan 选哪个、OpenGL 选哪个、D3D 选哪个"是写死在
-`GraphicsDrivers.java` / `DXWrappers.java` 两个枚举里的，现在列表和说明文字改成读
-`app/src/main/assets/component_catalog.json`。
+容器页的图形驱动与 DX 包装器列表由 `app/src/main/assets/component_catalog.json` 驱动，控制下拉选项、排序、显示名称和说明文字。
 
-## 这层管什么
+## 字段
 
-- 下拉框里列哪些项、按什么顺序
-- 每项显示的名字
-- 长按选项框 / 点右侧齿轮（没有配置对话框的那种，比如 Zink、Gladio）弹的说明：一句话介绍、来源、许可、适配 GPU、随包版本
+- `id`：与代码中的组件常量一致（如 `GraphicsDrivers.TURNIP`）。
+- `api`：`vulkan`、`opengl` 或 DX 包装器类型。
+- `name`：显示名称，需保证 `StringUtils.parseIdentifier()` 能还原为对应 id。
+- `description`、`author`、`license`、`gpuTargets`：说明区展示信息。
+- `bundled`：随包附带的文件名，必须存在于 `assets/graphics_driver/` 或 `assets/dxwrapper/`。
 
-## 这层不管什么
+## 新增组件
 
-运行时的分支还是按 id 走代码：
+1. 在 `drivers` 或 `wrappers` 数组中加入条目，字段参考现有项。
+2. `id` 必须与运行时分支使用的常量一致，并在配置对话框、环境变量设置与解包逻辑中接入。
+3. 若附带内置文件，确认文件名与 `assets/` 下的实际文件一致。
 
-- `XServerDisplayActivity` 里按 `graphicsDriver[0].equals(GraphicsDrivers.TURNIP)` 这类判断设 env
-- 配置对话框 `TurnipConfigDialog` / `VortekConfigDialog` / `VirGLConfigDialog` 还是各自一个类
-- 驱动/包装器的解包安装路径
+## 已知限制
 
-所以**加一个全新驱动，光往 json 里塞一条不够**，还得把上面那几处接上；这个文件的作用是让
-列表、排序、说明文字不用改代码，加同类变体（比如再来一个 turnip 版本、换一个 wrapper 分支）
-成本低一些。
-
-## 加一条的步骤
-
-1. 在 `drivers` 或 `wrappers` 数组里加一条，字段照着现有的抄：
-
-```json
-{
-  "id": "turnip",
-  "api": "vulkan",
-  "name": "Turnip",
-  "description": "一句话说清楚它是什么、谁该选它",
-  "author": "Mesa / freedreno",
-  "license": "MIT",
-  "gpuTargets": ["adreno"],
-  "bundled": ["turnip-25.3.0.tzst", "turnip-26.2.0.tzst"]
-}
-```
-
-2. `id` 必须和代码里的常量一致（`GraphicsDrivers.TURNIP` 这种），否则运行时认不出来。
-3. `name` 会被 `StringUtils.parseIdentifier()` 反解回 id，名字里不要带会破坏这个规则的字符：
-   括号里的内容会被丢掉，连续空格会变成连字符。现有名字都是安全的。
-4. `bundled` 里的文件名必须是 `assets/graphics_driver/` 或 `assets/dxwrapper/` 里真实存在的。
-
-## 几个已知的不完美
-
-- `gpuTargets` 目前只用来在说明里写一句"适配 GPU"，**不参与过滤**。Mali 机器照样能选 Turnip，
-  选错了是自己崩，没有防呆。
-- `license` 字段是按印象填的（Mesa 系 MIT、DXVK/D7VK zlib、WineD3D/VKD3D LGPL、cnc-ddraw MIT），
-  发正式版前如果要写许可声明页，得对着上游 LICENSE 逐个核。
-- 清单读失败会静默回落到代码里的硬编码名字，不会崩，但说明文字就没了。看日志 tag
-  `ComponentCatalog` 里有 warn。
+- `gpuTargets` 只用于说明，不参与选项过滤。
+- `license` 需与上游 LICENSE 保持一致。
+- 清单读取失败时回退到代码内默认列表，并在 logcat 的 `ComponentCatalog` 标签下输出警告。
