@@ -1,4 +1,4 @@
-name: 编译apk（含C编译，不含assets）
+name: Native 编译检查（含 C 编译，不含 assets，产物不可安装）
 
 on:
   workflow_dispatch:
@@ -19,6 +19,7 @@ jobs:
           fetch-depth: 1
 
       - name: Remove assets
+        # 删除 assets 后仅验证 C/C++ 原生编译，产物缺少 rootfs/assets，不可直接运行。
         run: rm -rf app/src/main/assets
 
       - name: Set up JDK
@@ -61,17 +62,17 @@ jobs:
             -Pandroid.injected.signing.key.alias=androiddebugkey \
             -Pandroid.injected.signing.key.password=android
 
-      - name: Rename APK
+      - name: Rename compile-check artifact
         run: |
           BRANCH=${GITHUB_REF#refs/heads/}
           BRANCH=${BRANCH//\//-}
           SHA=$(git rev-parse --short HEAD)
           TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-          mv app/build/outputs/apk/release/app-release.apk "Winlator-native-${BRANCH}-${SHA}-${TIMESTAMP}.apk"
+          mv app/build/outputs/apk/release/app-release.apk "compile-check-native-${BRANCH}-${SHA}-${TIMESTAMP}.apk"
 
-      - name: Upload APK
+      - name: Upload compile-check artifact
         uses: actions/upload-artifact@v4
         with:
-          name: apk-native
+          name: apk-native-compile-check
           path: "*.apk"
           retention-days: 7
