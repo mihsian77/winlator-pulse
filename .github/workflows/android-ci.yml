@@ -1,4 +1,4 @@
-name: 编译apk（仅编译java）
+name: Java 编译检查（产物不可安装）
 
 on:
   push:
@@ -64,17 +64,17 @@ jobs:
             -Pandroid.injected.signing.key.alias=androiddebugkey \
             -Pandroid.injected.signing.key.password=android
       
-      - name: Rename APK
+      - name: Rename compile-check artifact
         run: |
           BRANCH=${GITHUB_REF#refs/heads/}
           BRANCH=${BRANCH//\//-}
           SHA=$(git rev-parse --short HEAD)
           TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-          mv app/build/outputs/apk/release/app-release.apk "Winlator-${BRANCH}-${SHA}-${TIMESTAMP}.apk"
+          mv app/build/outputs/apk/release/app-release.apk "compile-check-${BRANCH}-${SHA}-${TIMESTAMP}.apk"
       
-      - name: Upload APK
+      - name: Upload compile-check artifact
         uses: actions/upload-artifact@v4
         with:
-          name: apk
+          name: apk-java-compile-check
           path: "*.apk"
           retention-days: 7
