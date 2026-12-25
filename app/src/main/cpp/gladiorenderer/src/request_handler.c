@@ -274,9 +274,15 @@ void gd_handle_glBufferStorage(GLContext* context) {
     int fd = GLBuffer_allocateMemory(buffer, size);
 
     bool success = fd > 0;
-    if (success && target != GL_PIXEL_UNPACK_BUFFER) {
+    if (success) {
         GLenum usage = (flags & GL_DYNAMIC_STORAGE_BIT) ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW;
-        glBufferData(target, size, NULL, usage);
+        if (target == GL_PIXEL_UNPACK_BUFFER) {
+            GLBuffer* oldArrayBuffer = GLBuffer_getBound(GL_ARRAY_BUFFER);
+            glBindBuffer(GL_ARRAY_BUFFER, buffer->id);
+            glBufferData(GL_ARRAY_BUFFER, size, NULL, usage);
+            glBindBuffer(GL_ARRAY_BUFFER, oldArrayBuffer ? oldArrayBuffer->id : 0);
+        }
+        else glBufferData(target, size, NULL, usage);
     }
 
     send_fds(context->clientFd, &fd, 1, &success, sizeof(bool));
@@ -1001,11 +1007,15 @@ void gd_handle_glFinish(GLContext* context) {
 #ifndef SKIP_GL_FINISH
     glFinish();
 #endif
+    // 窗口化 ddraw/wined3d 不调 glXSwapBuffers，靠 glFinish/glFlush 触发 front buffer 推屏，
+    // 漏掉会在 gladio 下黑屏（与 glBlitFramebuffer 里的调用一致）。
+    presentIfFrontBufferBound(context);
     gl_send(context->clientRing, REQUEST_CODE_GL_FINISH, NULL, 0);
 }
 
 void gd_handle_glFlush(GLContext* context) {
     glFlush();
+    presentIfFrontBufferBound(context);
 }
 
 void gd_handle_glFlushMappedBufferRange(GLContext* context) {
@@ -2320,7 +2330,7 @@ void gd_handle_glReadPixels(GLContext* context) {
     GLBuffer* pixelPackBuffer = GLBuffer_getBound(GL_PIXEL_PACK_BUFFER);
     if (pixelPackBuffer) {
         uint64_t pointer = ArrayBuffer_getInt(&context->inputBuffer);
-        GLRenderer_readPixels(currentRenderer, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, (void*)pointer);
+        GLRenderer_readPixels(currentRenderer, x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, (void*)pointer, true);
     }
     else {
         int imageSize = computeTexImageDataSize(format, type, width, height, 1);
@@ -2328,7 +2338,7 @@ void gd_handle_glReadPixels(GLContext* context) {
 
         if (imageSize > 0) {
             RING_WRITE_BEGIN(context->clientRing, imageSize);
-            GLRenderer_readPixels(currentRenderer, x, y, width, height, format, type, ringData);
+            GLRenderer_readPixels(currentRenderer, x, y, width, height, format, type, ringData, true);
             RING_WRITE_END(context->clientRing);
         }
     }
@@ -3114,11 +3124,15 @@ void gd_handle_glVertexAttrib4Nub(GLContext* context) {
     GLubyte z = ArrayBuffer_get(&context->inputBuffer);
     GLubyte w = ArrayBuffer_get(&context->inputBuffer);
 
-    println(MSG_DEBUG_UNIMPLEMENTED_FUNC, "glVertexAttrib4Nub");
+    // GLES 没有 glVertexAttrib4Nub；按 Nub 的无符号 8 位归一化语义用 4f 设置。
+    glVertexAttrib4f(index, x / 255.0f, y / 255.0f, z / 255.0f, w / 255.0f);
 }
 
 void gd_handle_glVertexAttrib4Nubv(GLContext* context) {
-    println(MSG_DEBUG_UNIMPLEMENTED_FUNC, "glVertexAttrib4Nubv");
+    GLuint index = ArrayBuffer_getInt(&context->inputBuffer);
+    GLubyte* v = (GLubyte*)ArrayBuffer_getBytes(&context->inputBuffer, 4);
+
+    glVertexAttrib4f(index, v[0] / 255.0f, v[1] / 255.0f, v[2] / 255.0f, v[3] / 255.0f);
 }
 
 void gd_handle_glVertexAttrib4Nuiv(GLContext* context) {
@@ -3283,7 +3297,7 @@ void gd_handle_glVertexAttribPointer(GLContext* context) {
         vertexAttrib->normalized = normalized;
         vertexAttrib->stride = stride;
         vertexAttrib->pointer = (void*)pointer;
-        vertexAttrib->boundBuffer = arrayBuffer ? arrayBuffer->id : 0;
+        vertexAttrib->boundBuffer = arrayBuffer;
 
         if ((!arrayBuffer || size == GL_BGRA) || clientState->needsPrepareVertexAttribsForDraw) {
             clientState->needsPrepareVertexAttribsForDraw = true;

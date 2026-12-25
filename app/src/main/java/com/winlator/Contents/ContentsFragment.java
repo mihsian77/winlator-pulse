@@ -31,14 +31,15 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
+<<<<<<< HEAD
 import com.winlator.core.HttpUtils;
 import com.winlator.core.TarCompressorUtils;
+=======
+import com.winlator.core.ComponentInstaller;
+>>>>>>> upstream/main
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -46,14 +47,31 @@ import java.util.HashSet;
 
 public class ContentsFragment extends Fragment {
     private static final String ARG_CATEGORY = "category";
+<<<<<<< HEAD
     private static final String[] FILE_TYPES = {"dxvk", "vkd3d", "box64", "turnip", "wined3d", "d7vk", "d8vk", "virgl", "wine", "proton", "vkd3d-nightly", "d7vk-nightly", "box64-nightly"};
 
     // 有在线仓库的组件类型（可以在线下载）
     private static final java.util.Set<String> ONLINE_TYPES = new java.util.HashSet<>(java.util.Arrays.asList("dxvk", "vkd3d", "box64", "turnip", "wined3d", "d7vk", "d8vk", "vkd3d-nightly", "d7vk-nightly", "box64-nightly"));
+=======
+    private static final String[] FILE_TYPES = ComponentInstaller.CATEGORIES;
+
+    // 从外部导入完成后跳转过来时,直接定位到刚装好的类别
+    public static ContentsFragment newInstance(String category) {
+        ContentsFragment fragment = new ContentsFragment();
+        if (category != null) {
+            Bundle args = new Bundle();
+            args.putString(ARG_CATEGORY, category);
+            fragment.setArguments(args);
+        }
+        return fragment;
+    }
+    private static final String WHP_EXTENSION = ".whp";
+>>>>>>> upstream/main
     private static final String TZSD_EXTENSION = ".tzst";
     private static final int CORNER_RADIUS_DP = 12;
     private static final int ELEVATION_DP = 4;
 
+<<<<<<< HEAD
     // 加速节点列表（按 MirrorHub 延迟排序）
     // raw 文件用 jsDelivr CDN 加速
     private static final String[] INDEX_URL_TEMPLATES = {
@@ -94,15 +112,23 @@ public class ContentsFragment extends Fragment {
         return fragment;
     }
 
+=======
+>>>>>>> upstream/main
     private String baseFilesPath;
     private String currentCategory = FILE_TYPES[0];
 
     private LinearLayout fileListContainer;
+<<<<<<< HEAD
     private TextView categorySelector;
     private ArrayList<String> availableComponents = new ArrayList<>();
     private HashSet<String> installedComponents = new HashSet<>();
     // 文件名 -> {size, created}，来自分类目录下的 meta.json；取不到就为空，不影响列表
     private java.util.Map<String, org.json.JSONObject> currentMeta = new java.util.HashMap<>();
+=======
+    private Spinner categorySpinner;
+    private String currentCategory = FILE_TYPES[0];
+    private Uri selectedFileUri;
+>>>>>>> upstream/main
 
     private ActivityResultLauncher<String[]> filePickerLauncher;
     private AlertDialog installProgressDialog;
@@ -129,6 +155,18 @@ public class ContentsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        String initialCategory = getArguments() != null ? getArguments().getString(ARG_CATEGORY) : null;
+        if (initialCategory != null && categorySpinner != null) {
+            int position = Arrays.asList(FILE_TYPES).indexOf(initialCategory);
+            if (position >= 0) {
+                // setSelection 在 view 未 attach 时不一定回调 onItemSelected,这里同步刷一次
+                currentCategory = initialCategory;
+                categorySpinner.setSelection(position);
+                refreshFileList();
+            }
+        }
+
         AppCompatActivity activity = (AppCompatActivity) getActivity();
         if (activity != null && activity.getSupportActionBar() != null) {
             activity.getSupportActionBar().setTitle("组件管理");
@@ -281,7 +319,37 @@ public class ContentsFragment extends Fragment {
         return layout;
     }
 
+<<<<<<< HEAD
     private void showCategoryDialog() {
+=======
+    private void validateSelectedFile() {
+        if (selectedFileUri == null) {
+            showToast("无效文件选择");
+            return;
+        }
+
+        String fileName = extractFileName(selectedFileUri);
+        if (fileName == null) {
+            showToast("无效文件选择");
+            return;
+        }
+
+        String detected = ComponentInstaller.detectCategory(fileName);
+        if (detected == null) {
+            showToast("无法识别文件类别，请确保文件名包含 " + TextUtils.join(", ", FILE_TYPES));
+            return;
+        }
+        if (!fileName.toLowerCase().endsWith(WHP_EXTENSION)) {
+            showToast("请选择 .whp 文件");
+            return;
+        }
+
+        // 参数化传递,避免安装过程中再次选文件覆盖成员变量导致装错文件/类别
+        showInstallDialog(selectedFileUri, fileName, detected);
+    }
+
+    private void showInstallDialog(Uri uri, String fileName, String category) {
+>>>>>>> upstream/main
         new AlertDialog.Builder(requireContext())
                 .setTitle("选择组件类型")
                 .setItems(FILE_TYPES, (d, which) -> {
@@ -762,11 +830,22 @@ public class ContentsFragment extends Fragment {
                     showInstallProgressDialog();
                     new Thread(() -> {
                         try {
+<<<<<<< HEAD
                             downloadAndInstall(filename);
                             requireActivity().runOnUiThread(() -> {
                                 dismissInstallProgressDialog();
                                 showToast("✔ 安装完成");
                                 refreshInstalledStatus();
+=======
+                            performInstall(uri, fileName, category);
+                            requireActivity().runOnUiThread(() -> {
+                                dismissInstallProgressDialog();
+                                showToast("✔ 安装完成");
+                                currentCategory = category;
+                                int pos = Arrays.asList(FILE_TYPES).indexOf(currentCategory);
+                                if (pos >= 0) categorySpinner.setSelection(pos);
+                                refreshFileList();
+>>>>>>> upstream/main
                             });
                         } catch (Exception e) {
                             requireActivity().runOnUiThread(() -> {
@@ -780,6 +859,7 @@ public class ContentsFragment extends Fragment {
                 .show();
     }
 
+<<<<<<< HEAD
     private void downloadAndInstall(String filename) throws Exception {
         boolean isWine = isWineOrProton(currentCategory);
         String storagePath = isWine ? "rootfs/opt/installed-wine" : "installed_components";
@@ -806,6 +886,67 @@ public class ContentsFragment extends Fragment {
                     if (checkZstd && !looksLikeZstd(outFile)) {
                         outFile.delete();
                         continue;
+=======
+    private void showInstallProgressDialog() {
+        if (installProgressDialog != null && installProgressDialog.isShowing()) return;
+
+        LinearLayout layout = new LinearLayout(requireContext());
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dpToPx(24), dpToPx(24), dpToPx(24), dpToPx(24));
+        layout.setGravity(Gravity.CENTER);
+
+        ProgressBar progressBar = new ProgressBar(requireContext());
+        progressBar.setIndeterminate(true);
+        layout.addView(progressBar);
+
+        TextView message = new TextView(requireContext());
+        message.setText("正在安装，请稍候...");
+        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        message.setPadding(0, dpToPx(16), 0, 0);
+        layout.addView(message);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(requireContext());
+        builder.setView(layout);
+        builder.setCancelable(false);
+        installProgressDialog = builder.create();
+        installProgressDialog.show();
+    }
+
+    private void dismissInstallProgressDialog() {
+        if (installProgressDialog != null && installProgressDialog.isShowing()) {
+            installProgressDialog.dismiss();
+            installProgressDialog = null;
+        }
+    }
+
+    private void performInstall(Uri uri, String fileName, String category) throws Exception {
+        ComponentInstaller.install(requireContext(), uri, fileName, category);
+    }
+
+    private void sanitizeWineFolderNames(File dir) {
+        if (dir == null || !dir.exists() || !dir.isDirectory()) return;
+        File[] folders = dir.listFiles(File::isDirectory);
+        if (folders == null) return;
+
+        for (File folder : folders) {
+            String oldName = folder.getName();
+            if (oldName.endsWith("-")) {
+                String newName = oldName.substring(0, oldName.length() - 1);
+                File newFolder = new File(folder.getParent(), newName);
+                if (folder.renameTo(newFolder)) {
+                    Log.d("WineFolder", "重命名文件夹: " + oldName + " -> " + newName);
+                    String version = extractVersionFromName(oldName);
+                    if (version != null) {
+                        File oldPattern = new File(folder.getParent(), "container-pattern-" + version + ".tzst");
+                        if (oldPattern.exists()) {
+                            String newVersion = extractVersionFromName(newName);
+                            if (newVersion != null) {
+                                File newPattern = new File(folder.getParent(), "container-pattern-" + newVersion + ".tzst");
+                                oldPattern.renameTo(newPattern);
+                                Log.d("WineFolder", "重命名 pattern: " + oldPattern.getName() + " -> " + newPattern.getName());
+                            }
+                        }
+>>>>>>> upstream/main
                     }
                     String expect = digests.get(filename);
                     if (expect != null && !expect.equalsIgnoreCase(sha256Of(outFile))) {
@@ -872,12 +1013,19 @@ public class ContentsFragment extends Fragment {
         return sb.toString();
     }
 
+<<<<<<< HEAD
     private void tryDownload(String url, File outFile) throws Exception {
         java.net.URL downloadUrl = new java.net.URL(url);
         java.net.HttpURLConnection conn = (java.net.HttpURLConnection) downloadUrl.openConnection();
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(60000);
         conn.setInstanceFollowRedirects(true);
+=======
+    private void refreshFileList() {
+        boolean isWine = ComponentInstaller.isWineOrProton(currentCategory);
+        currentStoragePath = isWine ? "rootfs/opt/installed-wine" : "installed_components";
+        currentInstallPath = isWine ? "" : currentCategory;
+>>>>>>> upstream/main
 
         if (conn.getResponseCode() != java.net.HttpURLConnection.HTTP_OK) {
             return;
@@ -907,7 +1055,21 @@ public class ContentsFragment extends Fragment {
         File target = new File(baseFilesPath, storagePath + File.separator + installPath + File.separator + name);
 
         boolean success;
+<<<<<<< HEAD
         if (isWine) {
+=======
+        if (ComponentInstaller.isWineOrProton(currentCategory)) {
+            int dash = name.indexOf('-');
+            if (dash == -1) {
+                showToast("无法识别版本");
+                return;
+            }
+            String version = name.substring(dash + 1);
+            if (version.endsWith("-")) version = version.substring(0, version.length() - 1);
+            File pattern = new File(baseFilesPath, currentStoragePath + File.separator + currentInstallPath +
+                    File.separator + "container-pattern-" + version + ".tzst");
+            pattern.delete();
+>>>>>>> upstream/main
             success = deleteRecursive(target);
         } else {
             success = new File(target.getAbsolutePath() + TZSD_EXTENSION).delete();

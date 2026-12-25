@@ -85,6 +85,7 @@ public class SettingsFragment extends Fragment {
     // 用户开启"后台保护"但尚未加入电池优化白名单时置位，
     // 用于从系统设置页返回后复查：未获豁免则撤销勾选
     private boolean pendingBatteryExemption = false;
+    private Runnable refreshWineVersionSpinner;
 
     @Override
     public void onResume() {
@@ -280,7 +281,8 @@ public class SettingsFragment extends Fragment {
         loadGamepadModelSpinner(sGamepadModel);
 
         final Spinner sWineVersion = view.findViewById(R.id.SWineVersion);
-        loadWineVersionSpinner(view, sWineVersion);
+        refreshWineVersionSpinner = () -> loadWineVersionSpinner(view, sWineVersion);
+        refreshWineVersionSpinner.run();
 
         final Spinner sLanguage = view.findViewById(R.id.SLanguage);
         sLanguage.setSelection(LocaleHelper.getLocaleIndex(context));
@@ -291,10 +293,6 @@ public class SettingsFragment extends Fragment {
         });
 
         loadGamepadPlayerConfigs(view);
-
-        if (MainActivity.DEBUG_MODE) {
-            view.findViewById(R.id.LLWineInstallation).setVisibility(View.VISIBLE);
-        }
 
         view.findViewById(R.id.BTConfirm).setOnClickListener((v) -> {
             SharedPreferences.Editor editor = preferences.edit();
@@ -423,7 +421,7 @@ public class SettingsFragment extends Fragment {
         });
     }
 
-    private void removeInstalledWine(WineInfo wineInfo, Runnable onSuccess) {
+    private void removeInstalledWine(WineInfo wineInfo) {
         final Activity activity = getActivity();
         ContainerManager manager = new ContainerManager(activity);
 
@@ -448,8 +446,11 @@ public class SettingsFragment extends Fragment {
         Executors.newSingleThreadExecutor().execute(() -> {
             FileUtils.delete(wineDir);
             FileUtils.delete(containerPatternFile);
-            preloaderDialog.closeOnUiThread();
-            if (onSuccess != null) activity.runOnUiThread(onSuccess);
+
+            activity.runOnUiThread(() -> {
+                preloaderDialog.close();
+                refreshWineVersionSpinner.run();
+            });
         });
     }
 
@@ -463,7 +464,7 @@ public class SettingsFragment extends Fragment {
             WineInfo wineInfo = wineInfos.get(sWineVersion.getSelectedItemPosition());
             if (wineInfo != WineInfo.MAIN_WINE_INFO) {
                 ContentDialog.confirm(getContext(), R.string.do_you_want_to_remove_this_wine_version, () -> {
-                    removeInstalledWine(wineInfo, () -> loadWineVersionSpinner(view, sWineVersion));
+                    removeInstalledWine(wineInfo);
                 });
             }
         });
@@ -499,19 +500,34 @@ public class SettingsFragment extends Fragment {
     }
 
     private void installWine(final WineInfo wineInfo) {
-        Context context = getContext();
-        File installedWineDir = RootFS.find(context).getInstalledWineDir();
+        final Activity activity = getActivity();
+        File installedWineDir = RootFS.find(activity).getInstalledWineDir();
 
-        File wineDir = new File(installedWineDir, wineInfo.identifier());
-        if (wineDir.isDirectory()) {
-            AppUtils.showToast(context, R.string.unable_to_install_wine);
-            return;
+        if (wineInfo.generateWineprefix) {
+            File wineDir = new File(installedWineDir, wineInfo.identifier());
+            if (wineDir.isDirectory()) {
+                AppUtils.showToast(activity, R.string.unable_to_install_wine);
+                return;
+            }
+
+            Intent intent = new Intent(activity, XServerDisplayActivity.class);
+            intent.putExtra("generate_wineprefix", true);
+            intent.putExtra("wine_info", wineInfo);
+            activity.startActivity(intent);
         }
+        else {
+            preloaderDialog.show(R.string.finishing_installation);
+            Executors.newSingleThreadExecutor().execute(() -> {
+                File wineDir = new File(installedWineDir, "/preinstall/wine/.");
+                FileUtils.copy(wineDir, installedWineDir, (file) -> FileUtils.chmod(file, 0771));
+                FileUtils.delete(new File(installedWineDir, "/preinstall"));
 
-        Intent intent = new Intent(context, XServerDisplayActivity.class);
-        intent.putExtra("generate_wineprefix", true);
-        intent.putExtra("wine_info", wineInfo);
-        context.startActivity(intent);
+                activity.runOnUiThread(() -> {
+                    preloaderDialog.close();
+                    refreshWineVersionSpinner.run();
+                });
+            });
+        }
     }
 
     private void showWineInstallDialog(final WineInfo wineInfo) {
@@ -523,7 +539,7 @@ public class SettingsFragment extends Fragment {
         dialog.setIcon(R.drawable.icon_wine);
 
         EditText etVersion = dialog.findViewById(R.id.ETVersion);
-        etVersion.setText("Wine "+wineInfo.version+(wineInfo.subversion != null ? " ("+wineInfo.subversion+")" : ""));
+        etVersion.setText(wineInfo.toString());
 
         final EditText etSize = dialog.findViewById(R.id.ETSize);
         final AtomicLong totalSizeRef = new AtomicLong();

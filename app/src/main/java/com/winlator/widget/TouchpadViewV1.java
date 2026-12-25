@@ -466,7 +466,7 @@ public class TouchpadViewV1 extends View implements View.OnCapturedPointerListen
                 }
                 scrolling = true;
             } else if (!moveCursorToTouchpoint && twoFingersDrag && currDist >= MAX_TWO_FINGERS_SCROLL_DISTANCE &&
-                       !finger1.isTap() && !finger2.isTap() &&
+                       !finger1.isTap() &&
                        !xServer.pointer.isButtonPressed(Pointer.Button.BUTTON_LEFT) &&
                        finger2.travelDistance() < MAX_TAP_TRAVEL_DISTANCE) {
                 pressPointerButtonLeft(finger1);
@@ -566,7 +566,11 @@ public class TouchpadViewV1 extends View implements View.OnCapturedPointerListen
 
     public void setSensitivity(float s) { sensitivity = s; }
     public void setMouseAcceleration(boolean b) { mouseAcceleration = b; }
+<<<<<<< HEAD
     public void setMouseAccelerationAmount(float a) { mouseAccelerationAmount = a; }
+=======
+    public void setMouseAccelerationAmount(float v) { mouseAccelerationAmount = v; }
+>>>>>>> upstream/main
     public void setPointerButtonLeftEnabled(boolean b) { pointerButtonLeftEnabled = b; }
     public void setPointerButtonRightEnabled(boolean b) { pointerButtonRightEnabled = b; }
     public void setFourFingersTapCallback(Runnable r) { fourFingersTapCallback = r; }
@@ -637,10 +641,18 @@ public class TouchpadViewV1 extends View implements View.OnCapturedPointerListen
             for (int i = 0; i < event.getHistorySize(); i++) dx += event.getHistoricalX(i);
             dx *= sensitivity;
             if (mouseAcceleration && Math.abs(dx) > CURSOR_ACCELERATION_THRESHOLD) dx *= mouseAccelerationAmount;
+<<<<<<< HEAD
+=======
+
+>>>>>>> upstream/main
             float dy = event.getY();
             for (int i = 0; i < event.getHistorySize(); i++) dy += event.getHistoricalY(i);
             dy *= sensitivity;
             if (mouseAcceleration && Math.abs(dy) > CURSOR_ACCELERATION_THRESHOLD) dy *= mouseAccelerationAmount;
+<<<<<<< HEAD
+=======
+
+>>>>>>> upstream/main
             xServer.injectPointerMoveDelta(Mathf.roundPoint(dx), Mathf.roundPoint(dy));
             return true;
         } else {
